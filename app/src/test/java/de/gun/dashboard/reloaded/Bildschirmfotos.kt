@@ -157,6 +157,15 @@ class Bildschirmfotos {
     @Test fun dokumente() { foto("dokumente", "nothing-light", Reiter.DOKUMENTE) { DokumenteSeite() } }
     @Test fun akte() { foto("akte", "nothing", Reiter.AKTE) { AkteSeite() } }
     @Test fun tools() { foto("tools", "nothing", Reiter.TOOLS) { ToolsSeite() } }
+    @Test fun erinnerungUndSicherung() {
+        foto("neu", "nothing", Reiter.HEUTE) {
+            remember { Speicher.aendern { it.copy(sicherung = SicherungsStand(auto = true, ordner = "x", autoLetzte = t(-3))) }; true }
+            SeitenListe {
+                item { Karte("Termin", "01") { ErinnerungsWahl("Erinnerung", listOf(30, 1440), false, "Standard: 15 Min vorher") {} } }
+                item { Karte("Sicherung", "02") { AutoSicherungEinstellungen() } }
+            }
+        }
+    }
     @Test fun menue() { foto("menue", "nothing", Reiter.HEUTE) { MenueEbene() } }
     @Test fun maske() { foto("maske", "nothing", Reiter.KALENDER) { TerminMaskeEbene(MaskeStart(LocalDate.now())) } }
 }

@@ -199,30 +199,30 @@ class LogikTest {
         assertEquals("Morgen ganztägig", beginnText(terminBeginne(gt, emptyList(), jetzt).single(), tag.minusDays(1)))
     }
     @Test fun erinnerungSerie() {
-        val de = Zeitzonen.DEUTSCHLAND
+        val berlin = Zeitzonen.DEUTSCHLAND
         val abend = LocalTime.of(21, 0)
         // Wöchentlich montags seit Januar; der erste Termin liegt lange zurück
         val t = EigenerTermin(id = "s", titel = "Lage", von = "05.01.2026", zeitVon = "09:00", zeitBis = "10:00", wiederholung = "weekly", erinnerungen = listOf(1440, 30))
         val jetzt = LocalDateTime.of(2026, 10, 19, 8, 45) // Montag, die 30-Minuten-Erinnerung (8:30) ist vorbei
-        val l = terminErinnerungen(t, listOf(15), abend, jetzt, de)
+        val l = terminErinnerungen(t, listOf(15), abend, jetzt, berlin)
         assertEquals(LocalDateTime.of(2026, 10, 25, 9, 0), l[0].zeit); assertEquals(1440, l[0].minuten)
         // Über die Zeitumstellung am 25.10. bleibt es bei 8:30 Ortszeit
         assertEquals(LocalDateTime.of(2026, 10, 26, 8, 30), l[1].zeit)
         assertEquals(10, l.size) // fünf Wochen zu je zwei Erinnerungen
         assertEquals(l.size, l.map { it.beginn.zeit to it.minuten }.toSet().size)
         // Jahrestermin außerhalb der fünf Wochen: die nächste Erinnerung ist trotzdem geplant
-        val j = terminErinnerungen(EigenerTermin(id = "j", von = "01.03.2020", ganztags = true, wiederholung = "yearly"), listOf(15), abend, jetzt, de)
+        val j = terminErinnerungen(EigenerTermin(id = "j", von = "01.03.2020", ganztags = true, wiederholung = "yearly"), listOf(15), abend, jetzt, berlin)
         assertEquals(LocalDateTime.of(2027, 2, 28, 21, 0), j.single().zeit)
         // Leer = keine, null = Standard (mehrere)
-        assertTrue(terminErinnerungen(t.copy(erinnerungen = emptyList()), listOf(15), abend, jetzt, de).isEmpty())
+        assertTrue(terminErinnerungen(t.copy(erinnerungen = emptyList()), listOf(15), abend, jetzt, berlin).isEmpty())
         assertEquals(listOf(1440, 15), erinnerungMinuten(t.copy(erinnerungen = null), false, listOf(15, 1440)))
         // Im Gerätekalender: einzelne gelöschte Termine erinnern nicht, verschobene zur neuen Zeit
         fun g(tag: Int, h: Int): de.gun.dashboard.reloaded.geraet.GeraetTermin {
             val s = LocalDateTime.of(2026, 10, tag, h, 0)
             return de.gun.dashboard.reloaded.geraet.GeraetTermin(7, "1", "Lage", s, s.plusHours(1), false, "", "", "FREQ=WEEKLY",
-                s.atZone(de).toInstant().toEpochMilli(), zone = "Europe/Berlin")
+                s.atZone(berlin).toInstant().toEpochMilli(), zone = "Europe/Berlin")
         }
-        val ge = terminErinnerungen(t.copy(nativId = "7", erinnerungen = listOf(30)), listOf(15), abend, jetzt, de, listOf(g(12, 9), g(30, 11)))
+        val ge = terminErinnerungen(t.copy(nativId = "7", erinnerungen = listOf(30)), listOf(15), abend, jetzt, berlin, listOf(g(12, 9), g(30, 11)))
         assertEquals(listOf(LocalDateTime.of(2026, 10, 30, 10, 30)), ge.map { it.zeit })
     }
     @Test fun erinnerungTexte() {
