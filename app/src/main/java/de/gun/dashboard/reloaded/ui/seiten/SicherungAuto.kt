@@ -36,8 +36,8 @@ import de.gun.dashboard.reloaded.ui.LocalPalette
 import de.gun.dashboard.reloaded.ui.LocalSteuerung
 import de.gun.dashboard.reloaded.ui.Pille
 import de.gun.dashboard.reloaded.ui.Punkt
-import de.gun.dashboard.reloaded.ui.RUND
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN
+import de.gun.dashboard.reloaded.ui.ECKEN_FELD
 import de.gun.dashboard.reloaded.ui.Schrift
 import de.gun.dashboard.reloaded.ui.feldFarben
 import kotlinx.coroutines.launch
@@ -170,14 +170,14 @@ fun PasswortDialog(
             }
         },
         dismissButton = { TextButton(onClick = { if (!laeuft) onAbbruch() }) { Text("ABBRECHEN", fontFamily = Schrift.mono, color = p.textDim) } },
-        containerColor = p.panel, shape = RUND,
+        containerColor = p.panel, shape = ECKEN,
     )
 }
 
 @Composable
 private fun PasswortFeld(wert: String, onWert: (String) -> Unit, label: String, sichtbar: Boolean) {
     OutlinedTextField(
-        value = wert, onValueChange = onWert, singleLine = true, shape = RUND_KLEIN, colors = feldFarben(),
+        value = wert, onValueChange = onWert, singleLine = true, shape = ECKEN_FELD, colors = feldFarben(),
         label = { Text(label, fontFamily = Schrift.text, fontSize = 12.sp) },
         visualTransformation = if (sichtbar) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

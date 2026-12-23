@@ -567,7 +567,7 @@ private fun FehltImGeraet(e: EigenerTermin, fertig: () -> Unit) {
     val schreibbar = kalender.filter { it.schreibbar && it.id !in d.nativ.entfernt }
     var ziel by remember { mutableStateOf(sichererKalender(schreibbar, d.nativ.zielKalenderId)) }
     val alt = kalender.firstOrNull { it.id == e.kalenderId }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.warnDim).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(de.gun.dashboard.reloaded.ui.ECKEN_KLEIN).background(p.warnDim).padding(12.dp)) {
         Fliesstext("Im Gerätekalender nicht mehr gefunden", p.warn, 14.sp, fett = true)
         Fliesstext(
             "Der Termin wurde " + (alt?.let { "in „${it.titel}“ [${it.dienst}] " } ?: "") + "eingetragen, ist dort aber verschwunden. " +

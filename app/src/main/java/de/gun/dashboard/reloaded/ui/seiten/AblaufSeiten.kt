@@ -1,7 +1,7 @@
 package de.gun.dashboard.reloaded.ui.seiten
 
 import androidx.compose.foundation.layout.Arrangement
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN_KLEIN
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -108,7 +108,7 @@ private fun Kachel(
     val s = statusVon(bis)
     val farbe = p.statusFarbe(s)
     Column(
-        modifier.clip(RUND_KLEIN).background(p.panelAlt).border(1.dp, p.randLeise, RUND_KLEIN).clickable(onClick = onBearbeiten)
+        modifier.clip(ECKEN_KLEIN).background(p.panelAlt).border(1.dp, p.randLeise, ECKEN_KLEIN).clickable(onClick = onBearbeiten)
     ) {
         Box(Modifier.fillMaxWidth().height(4.dp).background(farbe))
         Column(Modifier.weight(1f).padding(start = 10.dp, end = 10.dp, top = 8.dp)) {

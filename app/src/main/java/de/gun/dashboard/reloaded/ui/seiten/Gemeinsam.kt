@@ -60,7 +60,7 @@ import de.gun.dashboard.reloaded.ui.KnopfArt
 import de.gun.dashboard.reloaded.ui.LocalPalette
 import de.gun.dashboard.reloaded.ui.LocalSteuerung
 import de.gun.dashboard.reloaded.ui.Mono
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN_KLEIN
 import de.gun.dashboard.reloaded.ui.Symbol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -128,7 +128,7 @@ fun AnhangVorschau(liste: List<Anhang>, onEntfernen: ((Anhang) -> Unit)? = null,
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         liste.forEach { a ->
             Box(
-                Modifier.size(if (klein) 52.dp else 84.dp).clip(RUND_KLEIN).background(p.panelAlt).border(1.dp, p.rand, RUND_KLEIN)
+                Modifier.size(if (klein) 52.dp else 84.dp).clip(ECKEN_KLEIN).background(p.panelAlt).border(1.dp, p.rand, ECKEN_KLEIN)
                     .clickable { if (!Anhaenge.oeffnen(ctx, a)) st.melden("Anhang", "Die Datei ließ sich nicht öffnen.") }
             ) {
                 var bild by remember(a) { mutableStateOf<ImageBitmap?>(null) }
@@ -153,7 +153,7 @@ fun AnhangVorschau(liste: List<Anhang>, onEntfernen: ((Anhang) -> Unit)? = null,
                     }
                 }
                 if (onEntfernen != null) {
-                    Box(Modifier.align(Alignment.TopEnd).padding(2.dp).clip(RUND_KLEIN).background(p.bg.copy(alpha = 0.7f))) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(2.dp).clip(ECKEN_KLEIN).background(p.bg.copy(alpha = 0.7f))) {
                         Symbol("✕", p.rot) { onEntfernen(a) }
                     }
                 }

@@ -48,7 +48,7 @@ import de.gun.dashboard.reloaded.ui.Leer
 import de.gun.dashboard.reloaded.ui.LocalPalette
 import de.gun.dashboard.reloaded.ui.LocalSteuerung
 import de.gun.dashboard.reloaded.ui.Mono
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN_KLEIN
 import de.gun.dashboard.reloaded.ui.Zeile
 import java.time.LocalDate
 
@@ -120,7 +120,7 @@ fun NotizenSeite() {
                 d.checklisten.listen.forEach { c ->
                     val fertig = c.punkte.count { it.ab }
                     val auf = aufgeklappt[c.id] == true
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RUND_KLEIN).background(p.panelAlt).border(1.dp, p.randLeise, RUND_KLEIN)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(ECKEN_KLEIN).background(p.panelAlt).border(1.dp, p.randLeise, ECKEN_KLEIN)) {
                         Row(Modifier.fillMaxWidth().clickable { aufgeklappt[c.id] = !auf }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Mono(if (auf) "▾" else "▸", p.textFaint)
                             Spacer(Modifier.width(8.dp))

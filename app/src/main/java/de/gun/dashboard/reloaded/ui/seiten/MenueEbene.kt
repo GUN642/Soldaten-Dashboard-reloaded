@@ -72,7 +72,7 @@ import de.gun.dashboard.reloaded.ui.Mono
 import de.gun.dashboard.reloaded.ui.Pille
 import de.gun.dashboard.reloaded.ui.Punkt
 import de.gun.dashboard.reloaded.ui.PunktRaster
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN_KLEIN
 import de.gun.dashboard.reloaded.ui.Regler
 import de.gun.dashboard.reloaded.ui.Segmente
 import de.gun.dashboard.reloaded.ui.Symbol
@@ -145,8 +145,8 @@ fun MenueEbene() {
                                     val vorschau = palette(d.design.copy(thema = t.id), true)
                                     val aktiv = d.design.thema == t.id
                                     Column(
-                                        Modifier.weight(1f).clip(RUND_KLEIN).background(vorschau.bg)
-                                            .border(if (aktiv) 2.dp else 1.dp, if (aktiv) p.akzent else p.rand, RUND_KLEIN)
+                                        Modifier.weight(1f).clip(ECKEN_KLEIN).background(vorschau.bg)
+                                            .border(if (aktiv) 2.dp else 1.dp, if (aktiv) p.akzent else p.rand, ECKEN_KLEIN)
                                             .clickable { Speicher.aendern { it.copy(design = it.design.copy(thema = t.id)) } }
                                     ) {
                                         Box(Modifier.fillMaxWidth().height(34.dp)) {
@@ -450,6 +450,6 @@ private fun MeteoblueKuerzen(url: String, gespeichert: Int) {
     if (b == null) Hinweis("Eine Vorschau erscheint, sobald das Widget meteoblue einmal geladen hat.")
     else {
         val teil = remember(b, prozent.toInt()) { de.gun.dashboard.reloaded.widget.MeteoblueBild.zuschneiden(b, prozent.toInt()).asImageBitmap() }
-        Image(teil, "Vorschau", Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(RUND_KLEIN), contentScale = ContentScale.Fit)
+        Image(teil, "Vorschau", Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(ECKEN_KLEIN), contentScale = ContentScale.Fit)
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -81,8 +82,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-val RUND = RoundedCornerShape(20.dp)
-val RUND_KLEIN = RoundedCornerShape(12.dp)
+/** Form aller Bereiche: oben links und unten rechts abgeschnitten, oben rechts und unten links eckig. */
+private fun abgeschnitten(groesse: Dp) = CutCornerShape(topStart = groesse, topEnd = 0.dp, bottomEnd = groesse, bottomStart = 0.dp)
+val ECKEN = abgeschnitten(18.dp)
+val ECKEN_KLEIN = abgeschnitten(10.dp)
+/** Eingabefelder: kleiner, damit die Beschriftung im Rahmen nicht in die Schräge ragt. */
+val ECKEN_FELD = abgeschnitten(7.dp)
 
 // ------------------------------------------------------------------ Texte
 
@@ -162,9 +167,9 @@ fun Karte(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RUND)
+            .clip(ECKEN)
             .background(p.panel)
-            .border(if (p.kontrast) 1.5.dp else 1.dp, p.rand, RUND)
+            .border(if (p.kontrast) 1.5.dp else 1.dp, p.rand, ECKEN)
             .padding(16.dp)
     ) {
         if (titel != null) {
@@ -195,9 +200,9 @@ fun Zeile(
         modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clip(RUND_KLEIN)
+            .clip(ECKEN_KLEIN)
             .background(p.panelAlt)
-            .border(1.dp, p.randLeise, RUND_KLEIN)
+            .border(1.dp, p.randLeise, ECKEN_KLEIN)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
@@ -212,8 +217,8 @@ fun Zeile(
 fun Leer(text: String) {
     val p = LocalPalette.current
     Box(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RUND_KLEIN)
-            .border(BorderStroke(1.dp, p.randLeise), RUND_KLEIN).padding(16.dp),
+        Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(ECKEN_KLEIN)
+            .border(BorderStroke(1.dp, p.randLeise), ECKEN_KLEIN).padding(16.dp),
         contentAlignment = Alignment.Center
     ) { Fliesstext(text, p.textFaint, 13.sp) }
 }
@@ -351,7 +356,7 @@ fun Palette.statusFarbe(s: Status) = when (s) {
 fun Kennzahl(wert: String, label: String, farbe: Color = LocalPalette.current.text, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val p = LocalPalette.current
     Column(
-        modifier.clip(RUND_KLEIN).background(p.panelAlt).border(1.dp, p.randLeise, RUND_KLEIN)
+        modifier.clip(ECKEN_KLEIN).background(p.panelAlt).border(1.dp, p.randLeise, ECKEN_KLEIN)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(12.dp)
     ) {
         Punkt(wert, if (wert.length > 5) 20.sp else 26.sp, farbe)
@@ -417,7 +422,7 @@ private fun FeldRahmen(
         colors = farben,
         contentPadding = PaddingValues(start = 12.dp, end = if (mitSymbol) 40.dp else 12.dp, top = 9.dp, bottom = 9.dp),
         container = {
-            OutlinedTextFieldDefaults.ContainerBox(aktiv, false, quelle, farben, RUND_KLEIN)
+            OutlinedTextFieldDefaults.ContainerBox(aktiv, false, quelle, farben, ECKEN_FELD)
         },
     )
 }
@@ -565,7 +570,7 @@ fun Auswahl(label: String, optionen: List<Pair<String, String>>, wert: String, m
             modifier = Modifier.fillMaxWidth(), textStyle = FELD_TEXT, interactionSource = quelle,
             decorationBox = { inner -> FeldRahmen(anzeige, inner, label, "", true, quelle, aktiv = false, mitSymbol = true) },
         )
-        Box(Modifier.matchParentSize().clip(RUND_KLEIN).clickable { offen = true })
+        Box(Modifier.matchParentSize().clip(ECKEN_FELD).clickable { offen = true })
         FeldSymbol(Icons.Outlined.KeyboardArrowDown, null, null)
         DropdownMenu(expanded = offen, onDismissRequest = { offen = false }) {
             optionen.forEach { (id, name) ->
@@ -615,7 +620,7 @@ fun Frage(titel: String, text: String, ja: String = "Löschen", gefahr: Boolean 
         text = { Fliesstext(text, p.textDim) },
         confirmButton = { TextButton(onClick = onJa) { Text(ja.uppercase(), fontFamily = Schrift.mono, color = if (gefahr) p.rot else p.akzent, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = onNein) { Text("ABBRECHEN", fontFamily = Schrift.mono, color = p.textDim) } },
-        containerColor = p.panel, shape = RUND,
+        containerColor = p.panel, shape = ECKEN,
     )
 }
 
@@ -627,7 +632,7 @@ fun Meldung(titel: String, text: String, onOk: () -> Unit) {
         title = { Punkt(titel.uppercase(), 18.sp) },
         text = { Fliesstext(text, p.textDim) },
         confirmButton = { TextButton(onClick = onOk) { Text("OK", fontFamily = Schrift.mono, color = p.akzent, fontWeight = FontWeight.Bold) } },
-        containerColor = p.panel, shape = RUND,
+        containerColor = p.panel, shape = ECKEN,
     )
 }
 
@@ -646,7 +651,7 @@ fun Wahl(titel: String, text: String, knoepfe: List<Triple<String, KnopfArt, () 
             }
         },
         confirmButton = { TextButton(onClick = onAbbruch) { Text("ABBRECHEN", fontFamily = Schrift.mono, color = p.textDim) } },
-        containerColor = p.panel, shape = RUND,
+        containerColor = p.panel, shape = ECKEN,
     )
 }
 
@@ -713,7 +718,7 @@ fun FarbWahlDialog(start: String, onAbbruch: () -> Unit, onFertig: (String) -> U
         title = { Punkt("EIGENE FARBE", 18.sp) },
         text = {
             Column {
-                Box(Modifier.fillMaxWidth().height(48.dp).clip(RUND_KLEIN).background(farbe))
+                Box(Modifier.fillMaxWidth().height(48.dp).clip(ECKEN_KLEIN).background(farbe))
                 Abstand(8.dp)
                 // Farbton-Verlauf als Orientierung über dem Regler
                 Box(
@@ -742,7 +747,7 @@ fun FarbWahlDialog(start: String, onAbbruch: () -> Unit, onFertig: (String) -> U
         },
         confirmButton = { TextButton(onClick = { onFertig(hexAktuell()) }) { Text("ÜBERNEHMEN", fontFamily = Schrift.mono, color = p.akzent) } },
         dismissButton = { TextButton(onClick = onAbbruch) { Text("ABBRECHEN", fontFamily = Schrift.mono, color = p.textDim) } },
-        containerColor = p.panel, shape = RUND,
+        containerColor = p.panel, shape = ECKEN,
     )
 }
 

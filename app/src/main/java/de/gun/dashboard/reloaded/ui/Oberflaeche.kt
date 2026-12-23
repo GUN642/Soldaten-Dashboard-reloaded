@@ -205,7 +205,7 @@ private fun Gesamt(aktivitaet: MainActivity, st: Steuerung) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(st.snackbar, Modifier.navigationBarsPadding().imePadding()) { data ->
-                Snackbar(data, containerColor = p.text, contentColor = p.bg, actionColor = p.akzent, shape = RUND_KLEIN)
+                Snackbar(data, containerColor = p.text, contentColor = p.bg, actionColor = p.akzent, shape = ECKEN_KLEIN)
             }
         },
     ) { innen ->
@@ -328,7 +328,7 @@ private fun UpdateFortschritt() {
                 }
             },
             confirmButton = { TextButton(onClick = { UpdateLader.abbrechen() }) { Text("ABBRECHEN", fontFamily = Schrift.mono, color = p.textDim) } },
-            containerColor = p.panel, shape = RUND,
+            containerColor = p.panel, shape = ECKEN,
         )
         is UpdateZustand.Bereit -> Wahl(
             "Update ${zu.version}",
@@ -408,7 +408,7 @@ internal fun ReiterLeiste(st: Steuerung, unten: Boolean = false) {
             itemsIndexed(Reiter.entries) { _, r ->
                 val aktiv = r == st.reiter
                 Column(
-                    Modifier.clip(RUND_KLEIN).clickable { st.reiter = r }.padding(horizontal = 10.dp, vertical = 8.dp),
+                    Modifier.clip(ECKEN_KLEIN).clickable { st.reiter = r }.padding(horizontal = 10.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Punkt(r.titel.uppercase(), 15.sp, if (aktiv) p.text else p.textFaint, fett = aktiv)

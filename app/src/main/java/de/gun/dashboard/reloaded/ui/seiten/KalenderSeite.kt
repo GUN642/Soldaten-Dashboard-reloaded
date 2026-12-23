@@ -82,7 +82,7 @@ import de.gun.dashboard.reloaded.ui.LocalSteuerung
 import de.gun.dashboard.reloaded.ui.MaskeStart
 import de.gun.dashboard.reloaded.ui.Mono
 import de.gun.dashboard.reloaded.ui.Punkt
-import de.gun.dashboard.reloaded.ui.RUND
+import de.gun.dashboard.reloaded.ui.ECKEN
 import de.gun.dashboard.reloaded.ui.Schrift
 import de.gun.dashboard.reloaded.ui.Symbol
 import de.gun.dashboard.reloaded.ui.textAuf
@@ -389,7 +389,7 @@ private fun TagesDetail(tag: LocalDate, b: de.gun.dashboard.reloaded.logik.Termi
     Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
         Karte(
             titel = null,
-            modifier = Modifier.shadow(16.dp, RUND),
+            modifier = Modifier.shadow(16.dp, ECKEN),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

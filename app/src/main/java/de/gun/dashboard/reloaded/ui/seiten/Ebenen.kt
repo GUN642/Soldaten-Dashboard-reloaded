@@ -266,6 +266,9 @@ fun EinrichtungEbene(rechteAnfragen: () -> Unit) {
 // ================================================================== Changelog
 
 private val CHANGELOG = listOf(
+    "1.9.1" to listOf(
+        "Neue Form der Bereiche: oben links und unten rechts abgeschnitten, oben rechts und unten links eckig – auch bei Einträgen, Eingabefeldern und Dialogen.",
+    ),
     "1.9.0" to listOf(
         "Serientermine: Es wird jetzt an jeden Termin der Serie erinnert, nicht nur an den ersten. Im Kalender verschobene oder einzeln gelöschte Termine werden berücksichtigt.",
         "Erinnerungen kommen auf die Minute genau.",

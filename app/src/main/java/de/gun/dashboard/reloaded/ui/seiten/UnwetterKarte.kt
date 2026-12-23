@@ -33,7 +33,7 @@ import de.gun.dashboard.reloaded.ui.Fliesstext
 import de.gun.dashboard.reloaded.ui.Karte
 import de.gun.dashboard.reloaded.ui.LocalPalette
 import de.gun.dashboard.reloaded.ui.Mono
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN_KLEIN
 import de.gun.dashboard.reloaded.ui.Symbol
 import kotlinx.coroutines.delay
 
@@ -65,7 +65,7 @@ fun UnwetterKarte() {
     val hoechste = warnungen.maxOf { it.stufe }
     Karte(
         "⚠ Wetterwarnung",
-        modifier = Modifier.border(2.dp, Color(DwdWarnDienst.farbe(hoechste)), de.gun.dashboard.reloaded.ui.RUND),
+        modifier = Modifier.border(2.dp, Color(DwdWarnDienst.farbe(hoechste)), de.gun.dashboard.reloaded.ui.ECKEN),
         aktion = { Symbol("↻") { neuZaehler++ } },
     ) {
         warnungen.forEachIndexed { i, w ->
@@ -83,8 +83,8 @@ private fun WarnZeile(w: DwdWarnung) {
     var offen by remember(w.id) { mutableStateOf(false) }
     val farbe = Color(DwdWarnDienst.farbe(w.stufe))
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RUND_KLEIN).background(p.panelAlt)
-            .border(1.dp, p.randLeise, RUND_KLEIN).clickable { offen = !offen }
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(ECKEN_KLEIN).background(p.panelAlt)
+            .border(1.dp, p.randLeise, ECKEN_KLEIN).clickable { offen = !offen }
     ) {
         Box(Modifier.width(5.dp).fillMaxHeight().background(farbe))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {

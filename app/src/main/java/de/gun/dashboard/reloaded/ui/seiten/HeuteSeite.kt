@@ -87,8 +87,8 @@ import de.gun.dashboard.reloaded.ui.LocalSteuerung
 import de.gun.dashboard.reloaded.ui.Mono
 import de.gun.dashboard.reloaded.ui.Punkt
 import de.gun.dashboard.reloaded.ui.PunktRaster
-import de.gun.dashboard.reloaded.ui.RUND
-import de.gun.dashboard.reloaded.ui.RUND_KLEIN
+import de.gun.dashboard.reloaded.ui.ECKEN
+import de.gun.dashboard.reloaded.ui.ECKEN_KLEIN
 import de.gun.dashboard.reloaded.ui.Reiter
 import de.gun.dashboard.reloaded.ui.Segmente
 import de.gun.dashboard.reloaded.ui.Symbol
@@ -116,7 +116,7 @@ fun HeuteSeite() {
 
     SeitenListe {
         item {
-            Box(Modifier.fillMaxWidth().clip(RUND).background(p.panel).border(1.dp, p.rand, RUND)) {
+            Box(Modifier.fillMaxWidth().clip(ECKEN).background(p.panel).border(1.dp, p.rand, ECKEN)) {
                 if (p.punktRaster) PunktRaster(Modifier.matchParentSize(), p.randLeise, 11.dp)
                 Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Punkt(heute.lang().uppercase(), 17.sp)
@@ -265,7 +265,7 @@ private fun WetterKarte() {
                     }
                 },
                 update = { if (neuZaehler > 0) it.reload() },
-                modifier = Modifier.fillMaxWidth().height(hoehe.dp).clip(RUND_KLEIN),
+                modifier = Modifier.fillMaxWidth().height(hoehe.dp).clip(ECKEN_KLEIN),
             )
             return@Karte
         }
@@ -330,7 +330,7 @@ internal fun WetterAnzeige(w: Wetter) {
         w.stunden.drop(start).take(12).forEachIndexed { i, s ->
             val zeit = runCatching { LocalDateTime.parse(s.zeit) }.getOrNull()
             Column(
-                Modifier.clip(RUND_KLEIN).background(if (i == 0) p.akzentDim else p.panelAlt).padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.clip(ECKEN_KLEIN).background(if (i == 0) p.akzentDim else p.panelAlt).padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Mono(zeit?.let { zwei(it.hour) } ?: "", p.textFaint, 10.sp)
@@ -404,7 +404,7 @@ private fun WetterEinstellungen(fertig: () -> Unit) {
         } else status = "Die Standortberechtigung wurde nicht erteilt."
     }
 
-    Column(Modifier.fillMaxWidth().clip(RUND_KLEIN).background(p.panelAlt).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(ECKEN_KLEIN).background(p.panelAlt).padding(12.dp)) {
         Segmente(listOf("openmeteo" to "Einfach", "meteoblue" to "meteoblue"), dash.quelle) { q ->
             Speicher.aendern { it.copy(dashboard = it.dashboard.copy(quelle = q)) }
         }
