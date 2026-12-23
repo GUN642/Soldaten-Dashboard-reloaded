@@ -3,6 +3,9 @@ package de.gun.dashboard.reloaded.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +48,7 @@ import de.gun.dashboard.reloaded.logik.kalenderwoche
 import java.time.LocalDate
 
 /** Eine Kachel: Uhrzeit und Titel; ziel "tag" kennzeichnet eine Tagesüberschrift. */
-data class Kachel(val zeit: String, val titel: String, val ziel: String)
+data class Kachel(val zeit: String, val titel: String, val ziel: String, val aufgabeId: String = "")
 
 /** Termine als kompakte Kacheln untereinander – im Stil der VOID-Favoriten. */
 class KachelWidget : GlanceAppWidget() {
@@ -58,11 +61,14 @@ class KachelWidget : GlanceAppWidget() {
             GeraeteKalender.einlesen(context)
             if (Speicher.aktuell.nativ.kontaktdaten) Kontakte.einlesen(context)
         }
-        val kacheln = kachelnBilden(AgendaWidget.zeilenBilden())
-        val w = Speicher.aktuell.widget
-        val hell = w.modus == "hell"
-        val deck = ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f
-        provideContent { KachelInhalt(kacheln, hell, deck, LocalDate.now(), w.endzeit) }
+        provideContent {
+            val d by Speicher.daten.collectAsState()
+            val termine by GeraeteKalender.termine.collectAsState()
+            val heute = LocalDate.now()
+            val kacheln = remember(d, termine, heute) { kachelnBilden(AgendaWidget.zeilenBilden()) }
+            val w = d.widget
+            KachelInhalt(kacheln, w.modus == "hell", ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f, heute, w.endzeit)
+        }
     }
 
     companion object {
@@ -80,7 +86,7 @@ class KachelWidget : GlanceAppWidget() {
                     endzeit && teile.size > 1 -> teile[0] + "–" + teile[1]
                     else -> teile[0]
                 }
-                aus += Kachel(uhr, z.titel.removePrefix("☐ "), z.ziel)
+                aus += Kachel(uhr, z.titel.removePrefix("☐ "), z.ziel, z.aufgabeId)
             }
             return aus
         }
@@ -141,13 +147,26 @@ private fun KachelAnzeigen(k: Kachel, hg: Color, text: Color, leise: Color, rot:
     }
     // Abstand zwischen den Kacheln über eine umschließende Box
     Box(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        Row(
-            GlanceModifier.fillMaxWidth().height(34.dp).cornerRadius(12.dp).background(hg).padding(horizontal = 10.dp)
+        if (k.aufgabeId.isNotEmpty()) {
+            // Kästchen statt Punkt: antippen hakt ab, der Rest öffnet die App
+            Row(GlanceModifier.fillMaxWidth().height(34.dp).cornerRadius(12.dp).background(hg), verticalAlignment = Alignment.CenterVertically) {
+                Box(GlanceModifier.width(32.dp).height(34.dp).clickable(abhakenAktion(k.aufgabeId)), contentAlignment = Alignment.Center) {
+                    Text("☐", style = TextStyle(color = ColorProvider(rot), fontSize = 18.sp))
+                }
+                Row(GlanceModifier.defaultWeight().height(34.dp).padding(end = 10.dp).clickable(appAktion("todo")), verticalAlignment = Alignment.CenterVertically) {
+                    Text(k.zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
+                        maxLines = 1, modifier = GlanceModifier.width(if (endzeit) 82.dp else 46.dp))
+                    Text(k.titel, style = TextStyle(color = ColorProvider(text), fontSize = 14.sp), maxLines = 1)
+                }
+            }
+        } else Row(
+            GlanceModifier.fillMaxWidth().height(34.dp).cornerRadius(12.dp).background(hg).padding(end = 10.dp)
                 .clickable(appAktion(if (k.ziel == "todo") "todo" else "kalender")),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("●", style = TextStyle(color = ColorProvider(rot), fontSize = 8.sp))
-            Spacer(GlanceModifier.width(8.dp))
+            Box(GlanceModifier.width(32.dp), contentAlignment = Alignment.Center) {
+                Text("●", style = TextStyle(color = ColorProvider(rot), fontSize = 8.sp))
+            }
             Text(k.zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
                 maxLines = 1, modifier = GlanceModifier.width(if (endzeit) 82.dp else 46.dp))
             Text(k.titel, style = TextStyle(color = ColorProvider(text), fontSize = 14.sp), maxLines = 1)

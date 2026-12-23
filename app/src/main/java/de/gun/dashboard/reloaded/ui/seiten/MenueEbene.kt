@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Image
 import de.gun.dashboard.reloaded.logik.WOCHENTAGE
+import de.gun.dashboard.reloaded.daten.Verschluesselung
 import de.gun.dashboard.reloaded.erinnerung.Tagesueberblick
 import de.gun.dashboard.reloaded.netz.UpdateLader
 import android.content.Intent
@@ -42,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gun.dashboard.reloaded.Aktualisierung
@@ -94,6 +94,7 @@ fun MenueEbene() {
     val scope = rememberCoroutineScope()
     val d = aktuelleDaten()
     var importFrage by remember { mutableStateOf<Sicherung.ImportErgebnis?>(null) }
+    var verschluesselt by remember { mutableStateOf<ByteArray?>(null) }
     var updateStatus by remember { mutableStateOf("") }
     var benStatus by remember { mutableStateOf("") }
 
@@ -113,11 +114,9 @@ fun MenueEbene() {
     val oeffnen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
             try {
-                val erg = withContext(Dispatchers.IO) {
-                    val text = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-                    Sicherung.importieren(ctx, text, Speicher.aktuell)
-                }
-                importFrage = erg
+                val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0) }
+                if (Verschluesselung.istVerschluesselt(bytes)) verschluesselt = bytes
+                else importFrage = withContext(Dispatchers.IO) { Sicherung.importieren(ctx, bytes.toString(Charsets.UTF_8), Speicher.aktuell) }
             } catch (e: Exception) {
                 st.melden("Einlesen fehlgeschlagen", e.message ?: "Die Datei scheint keine gültige Sicherung zu sein.")
             }
@@ -221,7 +220,13 @@ fun MenueEbene() {
                         Knopf("↑ Importieren") { oeffnen.launch(arrayOf("application/json", "text/*", "application/octet-stream", "*/*")) }
                     }
                     Hinweis("Das Format ist dasselbe wie beim alten Soldaten Dashboard: Eine dort exportierte .json lässt sich hier einlesen – und umgekehrt.")
-                    Hinweis("Beim Teilen lässt sich z. B. Google Drive als Ziel wählen. Zusätzlich sichert Android die Daten selbsttätig ins Google-Konto.")
+                    Hinweis("Diese Datei ist nicht verschlüsselt. Beim Teilen lässt sich z. B. Google Drive als Ziel wählen.")
+                    Abstand()
+                    AutoSicherungEinstellungen()
+                    Abstand()
+                    Etikett("Google-Backup von Android")
+                    Hinweis("Enthält nur Einstellungen, Urlaub, Mehrarbeit, DUZ (ohne Notizen), Lehrgänge und Checklisten. " +
+                        "Akte, Dokumente, Anhänge, eigene Termine, Kalender-Links, Aufgaben, Notizen und Auslandsverwendungen gibt die App nicht an das Google-Backup weiter.")
                 }
             }
             // ------------------------------------------------ Benachrichtigungen
@@ -235,21 +240,22 @@ fun MenueEbene() {
                         }
                         Knopf("↻ Neu planen", klein = true) {
                             val n = Erinnerungen.planen(ctx)
-                            benStatus = if (n > 0) "$n Erinnerung" + (if (n == 1) "" else "en") + " geplant." else "Keine anstehenden Erinnerungen."
+                            val genau = ctx.getSystemService(android.app.AlarmManager::class.java)?.let { Erinnerungen.genauMoeglich(it) } ?: false
+                            benStatus = if (n > 0) "$n Erinnerung" + (if (n == 1) "" else "en") + " geplant" + (if (genau) ", auf die Minute genau." else " (ohne Erlaubnis für genaue Wecker: ungefähr).")
+                            else "Keine anstehenden Erinnerungen."
                         }
                     }
                     if (benStatus.isNotBlank()) Hinweis(benStatus)
-                    Row {
-                        var vorlauf by remember { mutableStateOf(d.ben.vorlaufMin.toString()) }
-                        Feld(vorlauf, { v -> vorlauf = v; v.toIntOrNull()?.takeIf { it >= 0 }?.let { n -> Speicher.aendern { it.copy(ben = it.ben.copy(vorlaufMin = n)) } } },
-                            "Termin: Minuten vorher", Modifier.weight(1f), tastatur = KeyboardType.Number)
-                        Spacer(Modifier.width(8.dp))
-                        var gz by remember { mutableStateOf(d.ben.ganztagsZeit) }
-                        Feld(gz, { gz = it }, "Ganztägig: Vortag um", Modifier.weight(1f), beiVerlassen = {
-                            zeitNormieren(gz)?.let { n -> gz = n; Speicher.aendern { it.copy(ben = it.ben.copy(ganztagsZeit = n)) } }
-                        })
+                    Abstand(8.dp)
+                    ErinnerungsWahl("Standard für Termine mit Uhrzeit", d.ben.standard, false, null) { l ->
+                        Speicher.aendern { it.copy(ben = it.ben.copy(vorlaeufe = l ?: listOf(it.ben.vorlaufMin))) }
                     }
-                    Hinweis("Für selbst angelegte Termine, ablaufende Lehrgänge, Dokumente und Akte-Fristen sowie fällige Aufgaben.")
+                    var gz by remember { mutableStateOf(d.ben.ganztagsZeit) }
+                    Feld(gz, { gz = it }, "Ganztägige Termine: Uhrzeit der Erinnerung am Vortag", beiVerlassen = {
+                        zeitNormieren(gz)?.let { n -> gz = n; Speicher.aendern { it.copy(ben = it.ben.copy(ganztagsZeit = n)) } }
+                    })
+                    Hinweis("Für selbst angelegte Termine (bei Serien für jeden Termin), ablaufende Lehrgänge, Dokumente und Akte-Fristen sowie fällige Aufgaben. " +
+                        "Beim Anlegen eines Termins lassen sich eigene Zeiten wählen.")
                     Abstand()
                     TagesueberblickEinstellungen()
                 }
@@ -351,6 +357,17 @@ fun MenueEbene() {
         }
     }
 
+    verschluesselt?.let { bytes ->
+        PasswortDialog(
+            "Verschlüsselte Sicherung", "Bitte das Passwort eingeben, das beim Einrichten der automatischen Sicherung festgelegt wurde.",
+            wiederholen = false, knopf = "Öffnen", onAbbruch = { verschluesselt = null },
+        ) { pw ->
+            importFrage = withContext(Dispatchers.Default) {
+                Sicherung.importieren(ctx, Verschluesselung.entschluesseln(bytes, pw), Speicher.aktuell)
+            }
+            verschluesselt = null
+        }
+    }
     importFrage?.let { erg ->
         de.gun.dashboard.reloaded.ui.Frage(
             "Sicherung einlesen",

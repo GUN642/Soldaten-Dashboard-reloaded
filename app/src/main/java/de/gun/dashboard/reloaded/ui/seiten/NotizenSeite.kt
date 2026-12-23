@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +80,18 @@ fun NotizenSeite() {
     var nText by remember { mutableStateOf("") }
     val notizAuf = remember { mutableStateMapOf<String, Boolean>() }
 
-    SeitenListe {
+    val liste = rememberLazyListState()
+
+    // Geteilter Text aus einer anderen App
+    LaunchedEffect(st.notizVorlage) {
+        st.notizVorlage?.let { (titel, rest) ->
+            nBearbeitet = null; nTitel = titel; nKat = ""; nText = rest; nOffen = true
+            liste.scrollToItem(1)
+            st.notizVorlage = null
+        }
+    }
+
+    SeitenListe(liste) {
         item {
             Karte("Checklisten", "01") {
                 Klappbereich(if (clBearbeitet != null) "Checkliste bearbeiten" else "Checkliste anlegen", clOffen, {

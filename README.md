@@ -21,7 +21,20 @@ Die Daten lassen sich über die Sicherungsdatei übernehmen.
 | **Tools** | Zulu-Zeit & DTG, Koordinaten (WGS84 ⇄ UTM ⇄ MGRS), Einheiten, DUZ-Rechner (§ 3 EZulV), BFT-Bewertung, AVZ |
 
 Außerdem: Suche über alle Bereiche, Erinnerungen (Termine, Aufgaben, Fristen, Sicherung),
-Homescreen-Widget (Agenda), Einrichtungsassistent, Update-Prüfung über GitHub-Releases.
+Homescreen-Widgets, Einrichtungsassistent, Update-Prüfung über GitHub-Releases.
+
+### Erinnerungen
+
+Mehrere Zeiten je Termin (eigene oder Standard), bei Serien für jeden Termin, auf die Minute
+genau. Knöpfe in der Benachrichtigung: „Erledigt“, „Navigation starten“, „In 1 Stunde“.
+
+### Sicherung und Datenschutz
+
+* **Automatisch:** wöchentlich eine verschlüsselte Datei (`.sdsich`, AES-256-GCM, Schlüssel per
+  PBKDF2 aus dem Passwort) in einen Ordner deiner Wahl; die letzten fünf bleiben erhalten.
+* **Von Hand:** unverschlüsselte `.json` im Format des alten Dashboards.
+* **Google-Backup:** nur Einstellungen, Urlaub, Mehrarbeit, DUZ, Lehrgänge und Checklisten –
+  keine Akte, Dokumente, Anhänge, Termine, Aufgaben, Notizen oder Auslandsverwendungen.
 
 ### Kalender
 

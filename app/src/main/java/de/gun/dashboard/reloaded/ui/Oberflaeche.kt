@@ -191,7 +191,8 @@ private fun Gesamt(aktivitaet: MainActivity, st: Steuerung) {
         if (!st.einrichtungOffen && jetzt - s.popupZuletzt > 7L * 24 * 3600 * 1000) {
             Speicher.aendern { it.copy(sicherung = it.sicherung.copy(popupZuletzt = jetzt)) }
             val letzte = parseDE(s.letzte)
-            if (letzte == null || letzte.isBefore(LocalDate.now().minusDays(7))) sicherungFrage = true
+            // Läuft die automatische Sicherung, meldet sie sich bei Fehlern selbst
+            if (!s.auto && (letzte == null || letzte.isBefore(LocalDate.now().minusDays(7)))) sicherungFrage = true
         }
     }
 
@@ -259,6 +260,16 @@ private fun Gesamt(aktivitaet: MainActivity, st: Steuerung) {
         }
     }
 
+    aktivitaet.geteilt?.let { g ->
+        Wahl(
+            "Geteilter Text",
+            "„" + listOf(g.first, g.second).filter { it.isNotBlank() }.joinToString("\n").let { if (it.length > 300) it.take(300) + " …" else it } + "“\n\nWie übernehmen?",
+            listOf(
+                Triple("Als Aufgabe", KnopfArt.PRIMAER) { st.ebenenSchliessen(); st.aufgabeVorlage = g; st.reiter = Reiter.TODO; aktivitaet.geteilt = null },
+                Triple("Als Notiz", KnopfArt.NORMAL) { st.ebenenSchliessen(); st.notizVorlage = g; st.reiter = Reiter.NOTIZEN; aktivitaet.geteilt = null },
+            ),
+        ) { aktivitaet.geteilt = null }
+    }
     st.meldung?.let { (t, x) -> Meldung(t, x) { st.meldung = null } }
     UpdateFortschritt()
     update?.let { u ->

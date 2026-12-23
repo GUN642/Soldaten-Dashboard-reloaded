@@ -73,7 +73,7 @@ object Tagesueberblick {
         am.cancel(absicht(ctx))
         val zeit = naechsterUeberblick(LocalDateTime.now(), Speicher.aktuell.tagesueberblick, weckzeit(ctx), zuletzt(ctx)) ?: return null
         val ms = zeit.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, absicht(ctx))
+        Erinnerungen.alarmStellen(am, ms, absicht(ctx))
         return zeit
     }
 

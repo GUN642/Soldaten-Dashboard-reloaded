@@ -10,10 +10,20 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="com.samsung.android.app.reminder.permission.READ" />
+    <!-- Erinnerungen auf die Minute genau: bis Android 12 SCHEDULE_, ab Android 13 USE_EXACT_ALARM (ohne Nachfrage) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
+    <!-- Karten-Apps für „Navigation starten“ -->
     <queries>
-        <package android:name="com.samsung.android.app.reminder" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
     </queries>
 
     <application
@@ -41,8 +51,26 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- „Teilen“ aus anderen Apps: Text als Aufgabe oder Notiz -->
+        <activity
+            android:name=".TeilenActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/teilen_name"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".erinnerung.ErinnerungEmpfaenger"
+            android:exported="false" />
+
+        <receiver
+            android:name=".erinnerung.AktionEmpfaenger"
             android:exported="false" />
 
         <receiver

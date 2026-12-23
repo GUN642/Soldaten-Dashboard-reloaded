@@ -1,20 +1,5 @@
 package de.gun.dashboard.reloaded.ui.seiten
 
-import de.gun.dashboard.reloaded.ui.RUND
-import de.gun.dashboard.reloaded.ui.Schrift
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.compose.ui.platform.LocalClipboardManager
-import de.gun.dashboard.reloaded.geraet.SamsungErinnerungen
-import android.os.Build
 import de.gun.dashboard.reloaded.ui.Segmente
 import de.gun.dashboard.reloaded.logik.parseDE
 import de.gun.dashboard.reloaded.logik.fehlendeEigeneIds
@@ -22,17 +7,8 @@ import android.Manifest
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,8 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -262,7 +236,6 @@ fun KalenderEinstellungen() {
                     "FvD: Stunden je Werktag (ganztägig)", tastatur = KeyboardType.Decimal)
             }
         }
-        if (Build.MANUFACTURER.equals("samsung", true) || SamsungErinnerungen.installiert(ctx)) item { SamsungPruefKarte() }
         if (d.kalender.eigene.isNotEmpty()) item {
             Karte("Eigene Termine", "04") {
                 Fliesstext("${d.kalender.eigene.size} in dieser App angelegte Termine.", p.textDim, 13.sp)
@@ -530,49 +503,5 @@ private fun KalenderUebertragen() {
         }
         if (status.isNotBlank() && !laeuft) Hinweis(status)
         Hinweis("Kopiert wird, was auf dem Gerät liegt. Gleicht Outlook nur einen Teil der Vergangenheit ab, fehlen ältere Termine – die gibt es über den ICS-Export.")
-    }
-}
-
-
-/** Test: Gibt die Samsung-Erinnerungen-App ihre Daten für andere Apps frei? */
-@Composable
-private fun SamsungPruefKarte() {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val zwischenablage = LocalClipboardManager.current
-    var laeuft by remember { mutableStateOf(false) }
-    var ergebnis by remember { mutableStateOf<String?>(null) }
-    fun starten() {
-        laeuft = true
-        scope.launch {
-            ergebnis = withContext(Dispatchers.IO) { runCatching { SamsungErinnerungen.pruefen(ctx) }.getOrElse { "Fehler: " + it.message } }
-            laeuft = false
-        }
-    }
-    val recht = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { starten() }
-    Karte("Samsung Erinnerungen", "test") {
-        Hinweis("Samsung bietet keine offizielle Schnittstelle. Die Prüfung zeigt, ob dein Handy die Erinnerungen trotzdem für andere Apps freigibt. " +
-            "Gelesen werden nur Aufbau und Anzahl, keine Inhalte.")
-        Knopfreihe {
-            Knopf(if (laeuft) "Prüfe …" else "Samsung Erinnerungen prüfen", klein = true) {
-                if (laeuft) return@Knopf
-                if (SamsungErinnerungen.mussAnfragen(ctx)) recht.launch(SamsungErinnerungen.RECHT) else starten()
-            }
-        }
-    }
-    ergebnis?.let { text ->
-        val p = LocalPalette.current
-        AlertDialog(
-            onDismissRequest = { ergebnis = null },
-            title = { Punkt("ERGEBNIS", 18.sp) },
-            text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Mono(text, p.textDim, 11.sp) } },
-            confirmButton = {
-                TextButton(onClick = { zwischenablage.setText(AnnotatedString(text)); ergebnis = null }) {
-                    Text("KOPIEREN", fontFamily = Schrift.mono, color = p.akzent, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = { TextButton(onClick = { ergebnis = null }) { Text("SCHLIESSEN", fontFamily = Schrift.mono, color = p.textDim) } },
-            containerColor = p.panel, shape = RUND,
-        )
     }
 }

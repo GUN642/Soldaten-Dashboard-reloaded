@@ -28,6 +28,9 @@ class Steuerung(private val scope: CoroutineScope, val snackbar: SnackbarHostSta
     var sucheOffen by mutableStateOf(false)
     /** Kurzbefehl „Neue Aufgabe“: To-do-Formular direkt öffnen. */
     var aufgabeNeu by mutableStateOf(false)
+    /** Geteilter Text (Überschrift, übriger Text) als Vorbelegung des jeweiligen Formulars. */
+    var aufgabeVorlage by mutableStateOf<Pair<String, String>?>(null)
+    var notizVorlage by mutableStateOf<Pair<String, String>?>(null)
     var einrichtungOffen by mutableStateOf(false)
     var changelogOffen by mutableStateOf(false)
     var terminDetail by mutableStateOf<Termin?>(null)
@@ -42,6 +45,11 @@ class Steuerung(private val scope: CoroutineScope, val snackbar: SnackbarHostSta
     var kalenderMonat by mutableStateOf(LocalDate.now().withDayOfMonth(1))
     var kalenderEinstellungen by mutableStateOf(false)
     var kalenderGross by mutableStateOf(false)
+
+    /** Alle Ebenen über den Reitern schließen (ohne die Einrichtung). */
+    fun ebenenSchliessen() {
+        menueOffen = false; sucheOffen = false; changelogOffen = false; terminDetail = null; maske = null
+    }
 
     private var rueckgaengigJob: Job? = null
     private var ausstehend: (() -> Unit)? = null

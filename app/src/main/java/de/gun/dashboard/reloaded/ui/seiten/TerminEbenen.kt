@@ -1,6 +1,8 @@
 package de.gun.dashboard.reloaded.ui.seiten
 
+import de.gun.dashboard.reloaded.logik.TAG_MIN
 import de.gun.dashboard.reloaded.logik.Zeitzonen
+import de.gun.dashboard.reloaded.logik.erinnerungMinuten
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -165,6 +167,8 @@ fun TerminDetailEbene(t: Termin) {
             if (t.ort.isNotBlank()) DetailZeile("Ort", t.ort)
             DetailZeile("Kalender", t.quelleName)
             if (t.istSerie) DetailZeile("Wiederholung", regelZuWdh(t.rrule)?.let { WDH_NAMEN[it] } ?: "Serie")
+            if (eigener != null) DetailZeile("Erinnerung", if (!d.ben.an) "Ausgeschaltet (Menü › Benachrichtigungen)"
+                else erinnerungenText(erinnerungMinuten(eigener, t.ganztags, d.ben.standard), t.ganztags))
             val notiz = t.notiz.ifBlank { eigener?.notiz ?: "" }
             if (notiz.isNotBlank()) DetailZeile("Notiz", notiz)
             if (eigener != null && eigener.anhaenge.isNotEmpty()) {
@@ -298,6 +302,7 @@ fun TerminMaskeEbene(start: MaskeStart) {
             wdh = if (r.isNullOrBlank()) "" else regelZuWdh(r) ?: "__behalten"
         }
     }
+    var erinnerungen by remember { mutableStateOf(eigener?.erinnerungen) }
     var anrechnung by remember { mutableStateOf("keine") }
     var nurGeplant by remember { mutableStateOf(true) }
     var speichert by remember { mutableStateOf(false) }
@@ -364,20 +369,21 @@ fun TerminMaskeEbene(start: MaskeStart) {
                             a.copy(kalender = a.kalender.copy(eigene = a.kalender.eigene.map {
                                 if (it.id == eigener.id) it.copy(
                                     titel = titel.trim(), von = s.alsDE(), bis = e.alsDE(), ganztags = ganztags, zeitVon = zv, zeitBis = zb,
-                                    ort = ort.trim(), notiz = notiz.trim(), anhaenge = anhaenge, wiederholung = wdhWert, zeitzone = zone,
+                                    ort = ort.trim(), notiz = notiz.trim(), anhaenge = anhaenge, wiederholung = wdhWert, zeitzone = zone, erinnerungen = erinnerungen,
                                     kalenderId = kalId, sequence = (it.sequence ?: 0) + 1, nativId = nativNeu ?: it.nativId,
                                 ) else it
                             }))
                         }
                         // Entfernte Anhänge löschen
                         Anhaenge.loeschen(ctx, eigener.anhaenge.filter { it !in anhaenge })
-                    } else if (anhaenge.isNotEmpty() && t.eventId != null) {
-                        // Anhänge an einen Gerätetermin: als eigener Eintrag mitführen
+                    } else if ((anhaenge.isNotEmpty() || !erinnerungen.isNullOrEmpty()) && t.eventId != null) {
+                        // Anhänge oder Erinnerungen an einen Gerätetermin: als eigener Eintrag mitführen
                         Speicher.aendern { a -> a.copy(kalender = a.kalender.copy(eigene = a.kalender.eigene + EigenerTermin(
                             id = neueId(), uid = neueId() + "@dienst-cockpit", erstellt = heuteDE(), titel = titel.trim(), von = s.alsDE(),
                             bis = e.alsDE(), ganztags = ganztags, zeitVon = zv, zeitBis = zb, ort = ort.trim(), notiz = notiz.trim(),
                             anhaenge = anhaenge, kalenderId = kalId, wiederholung = wdhWert, nativId = nativNeu ?: t.eventId.toString(), nativ = true,
-                            zeitzone = zone,
+                            // Ohne Auswahl erinnert weiterhin nur die Kalender-App
+                            zeitzone = zone, erinnerungen = erinnerungen ?: emptyList(),
                         ))) }
                     }
                 } else {
@@ -390,7 +396,7 @@ fun TerminMaskeEbene(start: MaskeStart) {
                         id = neueId(), uid = neueId() + "@dienst-cockpit", sequence = 0, erstellt = heuteDE(), titel = titel.trim(),
                         von = s.alsDE(), bis = e.alsDE(), ganztags = ganztags, zeitVon = zv, zeitBis = zb, ort = ort.trim(),
                         notiz = notiz.trim(), anhaenge = anhaenge, kalenderId = kalId, wiederholung = wdhWert,
-                        nativId = nativId, nativ = nativId.isNotBlank(), zeitzone = zone,
+                        nativId = nativId, nativ = nativId.isNotBlank(), zeitzone = zone, erinnerungen = erinnerungen,
                     )
                     Speicher.aendern { a ->
                         anrechnen(a.copy(kalender = a.kalender.copy(eigene = a.kalender.eigene + neu)), neu, anrechnung, nurGeplant) { st.melden("Anrechnung", it) }
@@ -438,6 +444,14 @@ fun TerminMaskeEbene(start: MaskeStart) {
                 wdh
             ) { wdh = it }
             Feld(notiz, { notiz = it }, "Notiz (optional, mehrzeilig)", zeilen = 3)
+            Abstand(8.dp)
+            // Termine anderer Apps erinnern hier nur, wenn man es ausdrücklich auswählt
+            ErinnerungsWahl(
+                "Erinnerung", erinnerungen, ganztags,
+                if (bearbeiten && eigener == null) "Nur Kalender-App"
+                else "Standard: " + erinnerungenText(if (ganztags) listOf(TAG_MIN) else d.ben.standard, ganztags),
+            ) { erinnerungen = it }
+            if (!d.ben.an) Hinweis("Erinnerungen sind im Menü unter „Benachrichtigungen“ ausgeschaltet.")
 
             if (verrechnungMoeglich) {
                 Trenner()

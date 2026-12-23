@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Google-Backup bis Android 11: nur der Auszug ohne sensible Bereiche (siehe Speicher.googleAuszug) -->
 <full-backup-content>
-    <include domain="file" path="." />
-    <include domain="sharedpref" path="." />
+    <include domain="file" path="google" />
 </full-backup-content>

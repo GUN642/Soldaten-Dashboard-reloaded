@@ -121,6 +121,12 @@ fun AufgabenSeite() {
         leeren(); formOffen = false
     }
 
+    LaunchedEffect(st.aufgabeVorlage) {
+        st.aufgabeVorlage?.let { (titel, rest) ->
+            Anhaenge.loeschen(ctx, neuAnh); leeren()
+            text = titel; notiz = rest; formOffen = true; st.aufgabeVorlage = null
+        }
+    }
     LaunchedEffect(st.aufgabeNeu) {
         if (st.aufgabeNeu) { leeren(); formOffen = true; st.aufgabeNeu = false }
     }

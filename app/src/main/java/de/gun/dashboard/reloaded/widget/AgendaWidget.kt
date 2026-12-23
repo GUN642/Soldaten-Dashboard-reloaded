@@ -3,14 +3,22 @@ package de.gun.dashboard.reloaded.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.Action
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
@@ -36,6 +44,7 @@ import androidx.glance.unit.ColorProvider
 import de.gun.dashboard.reloaded.Aktualisierung
 import de.gun.dashboard.reloaded.MainActivity
 import de.gun.dashboard.reloaded.daten.Speicher
+import de.gun.dashboard.reloaded.erinnerung.Erinnerungen
 import de.gun.dashboard.reloaded.geraet.GeraeteKalender
 import de.gun.dashboard.reloaded.geraet.Kontakte
 import de.gun.dashboard.reloaded.logik.FARBE_TODO
@@ -59,7 +68,22 @@ data class WidgetZeile(
     val unter: String = "",
     val farbe: Int = 0,
     val ziel: String = "",
+    /** Nur bei Aufgaben: Kennung zum Abhaken. */
+    val aufgabeId: String = "",
 )
+
+private val AUFGABE_ID = ActionParameters.Key<String>("aufgabeId")
+
+/** Aufgabe direkt im Widget abhaken. */
+class AufgabeAbhaken : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[AUFGABE_ID] ?: return
+        Speicher.init(context)
+        Erinnerungen.aufgabeAbhaken(context, id)
+    }
+}
+
+fun abhakenAktion(aufgabeId: String): Action = actionRunCallback<AufgabeAbhaken>(actionParametersOf(AUFGABE_ID to aufgabeId))
 
 class AgendaWidget : GlanceAppWidget() {
 
@@ -72,12 +96,15 @@ class AgendaWidget : GlanceAppWidget() {
             GeraeteKalender.einlesen(context)
             if (Speicher.aktuell.nativ.kontaktdaten) Kontakte.einlesen(context)
         }
-        val zeilen = zeilenBilden()
-        val w = Speicher.aktuell.widget
-        val hell = w.modus == "hell"
-        val deck = ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f
-        val heute = LocalDate.now()
-        provideContent { Inhalt(zeilen, hell, deck, heute, w.endzeit) }
+        provideContent {
+            // Bestand beobachten: Glance lässt die Sitzung kurz offen und fragt provideGlance dann nicht erneut
+            val d by Speicher.daten.collectAsState()
+            val termine by GeraeteKalender.termine.collectAsState()
+            val heute = LocalDate.now()
+            val zeilen = remember(d, termine, heute) { zeilenBilden() }
+            val w = d.widget
+            Inhalt(zeilen, w.modus == "hell", ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f, heute, w.endzeit)
+        }
     }
 
     companion object {
@@ -109,7 +136,7 @@ class AgendaWidget : GlanceAppWidget() {
                         desTages += (zeitAus(t.uhrzeit) == null) to WidgetZeile(
                             "aufgabe", "☐ " + t.text.take(60), zeitAus(t.uhrzeit)?.hhmm() ?: "",
                             if (ueber) "überfällig seit ${t.faellig}" else "",
-                            if (ueber) FARBE_UEBERFAELLIG else if (t.prio == "hoch") FARBE_TODO_HOCH else FARBE_TODO, "todo"
+                            if (ueber) FARBE_UEBERFAELLIG else if (t.prio == "hoch") FARBE_TODO_HOCH else FARBE_TODO, "todo", t.id
                         )
                     }
                 }
@@ -177,6 +204,24 @@ private fun ZeileAnzeigen(z: WidgetZeile, text: Color, leise: Color, endzeit: Bo
         teile[0].isEmpty() -> "ganzt."
         endzeit && teile.size > 1 -> teile[0] + "–" + teile[1]
         else -> teile[0]
+    }
+    if (z.aufgabeId.isNotEmpty()) {
+        // Kästchen und Text getrennt antippbar: abhaken bzw. App öffnen
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(GlanceModifier.width(3.dp).height(18.dp).background(Color(z.farbe or 0xFF000000.toInt())).cornerRadius(2.dp)) {}
+            Spacer(GlanceModifier.width(8.dp))
+            Text(zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
+                modifier = GlanceModifier.width(if (endzeit) 78.dp else 44.dp), maxLines = 1)
+            Box(GlanceModifier.width(30.dp).height(30.dp).clickable(abhakenAktion(z.aufgabeId)), contentAlignment = Alignment.CenterStart) {
+                Text("☐", style = TextStyle(color = ColorProvider(text), fontSize = 19.sp))
+            }
+            Text(
+                z.titel.removePrefix("☐ ") + if (z.unter.isNotEmpty()) " · " + z.unter else "",
+                style = TextStyle(color = ColorProvider(text), fontSize = 13.sp), maxLines = 1,
+                modifier = GlanceModifier.defaultWeight().clickable(ziel)
+            )
+        }
+        return
     }
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).clickable(ziel), verticalAlignment = Alignment.CenterVertically) {
         Box(GlanceModifier.width(3.dp).height(18.dp).background(Color(z.farbe or 0xFF000000.toInt())).cornerRadius(2.dp)) {}

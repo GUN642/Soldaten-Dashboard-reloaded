@@ -35,6 +35,8 @@ class App : Application() {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             try { de.gun.dashboard.reloaded.netz.AboAktualisierung.aktualisieren() } catch (e: Exception) { }
         }
+        // Täglich: Serientermine nachplanen, wöchentliche Sicherung
+        de.gun.dashboard.reloaded.erinnerung.TagesArbeit.planen(this)
         // Automatischer Urlaubszugang zum Jahreswechsel
         if (jahreswechsel(Speicher.aktuell) != Speicher.aktuell) Speicher.aendern { jahreswechsel(it) }
     }
@@ -62,7 +64,13 @@ object Aktualisierung {
 
     private suspend fun folgeArbeiten(app: Context) {
         try { de.gun.dashboard.reloaded.widget.alleWidgetsAktualisieren(app) } catch (e: Exception) { }
-        try { Erinnerungen.planen(app) } catch (e: Exception) { }
+        try { Erinnerungen.neuPlanen(app) } catch (e: Exception) { }
+    }
+
+    /** Folgearbeiten sofort und abwartend – für Empfänger und Widgets, nach denen der Prozess enden kann. */
+    suspend fun sofort(ctx: Context) {
+        folgeJob?.cancel()
+        folgeArbeiten(ctx.applicationContext)
     }
 
     /** Gerätekalender und Kontakte neu einlesen (bei Start und Rückkehr in die App). */

@@ -203,6 +203,8 @@ data class EigenerTermin(
     val nativ: FBool = false,
     /** Zeitzone der Uhrzeiten; leer = Deutschland. */
     val zeitzone: FText = "",
+    /** Eigene Erinnerungszeiten in Minuten vorher; null = Standard aus den Einstellungen, leer = keine. */
+    val erinnerungen: List<Int>? = null,
 )
 
 @Serializable
@@ -357,7 +359,11 @@ data class Benachrichtigungen(
     val vorlaufMin: Int = 15,
     val ganztagsZeit: String = "21:00",
     val an: Boolean = true,
-)
+    /** Mehrere Standardzeiten; null = nur [vorlaufMin]. */
+    val vorlaeufe: List<Int>? = null,
+) {
+    val standard: List<Int> get() = vorlaeufe ?: listOf(vorlaufMin)
+}
 
 /** Morgendlicher Tagesüberblick als Benachrichtigung. */
 @Serializable
@@ -390,6 +396,11 @@ data class Ferien(
 data class SicherungsStand(
     val letzte: String = "",
     val popupZuletzt: Long = 0,
+    /** Wöchentliche verschlüsselte Sicherung in den Ordner [ordner] (Freigabe-Adresse des Geräts). */
+    val auto: Boolean = false,
+    val ordner: String = "",
+    val autoLetzte: String = "",
+    val autoFehler: String = "",
 )
 
 @Serializable

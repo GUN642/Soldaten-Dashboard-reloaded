@@ -177,25 +177,116 @@ class LogikTest {
     }
     @Test fun erinnerungZeitzone() {
         val la = ZoneId.of("America/Los_Angeles")
-        val acht = LocalTime.of(21, 0)
+        val neun = LocalTime.of(21, 0)
+        val jetzt = LocalDateTime.of(2026, 10, 1, 12, 0)
+        fun zeit(t: EigenerTermin, geraet: ZoneId) = terminErinnerungen(t, listOf(15), neun, jetzt, geraet).single().zeit
         // 30.10.2026: Deutschland UTC+1, Los Angeles UTC-7 (8 h Unterschied)
         val laTermin = EigenerTermin(id = "a", titel = "Meeting", von = "30.10.2026", zeitVon = "09:00", zeitBis = "10:00", zeitzone = "America/Los_Angeles")
         // Gerät in Los Angeles: 08:45 Ortszeit; Gerät in Deutschland: 16:45
-        assertEquals(LocalDateTime.of(2026, 10, 30, 8, 45), de.gun.dashboard.reloaded.erinnerung.terminErinnerungZeit(laTermin, 15, acht, la))
-        assertEquals(LocalDateTime.of(2026, 10, 30, 16, 45), de.gun.dashboard.reloaded.erinnerung.terminErinnerungZeit(laTermin, 15, acht, Zeitzonen.DEUTSCHLAND))
+        assertEquals(LocalDateTime.of(2026, 10, 30, 8, 45), zeit(laTermin, la))
+        assertEquals(LocalDateTime.of(2026, 10, 30, 16, 45), zeit(laTermin, Zeitzonen.DEUTSCHLAND))
         // Termin ohne Zone = deutsche Zeit: 17:00 in Deutschland ist 09:00 in Los Angeles
         val deTermin = EigenerTermin(id = "b", titel = "Lage", von = "30.10.2026", zeitVon = "17:00", zeitBis = "18:00")
-        assertEquals(LocalDateTime.of(2026, 10, 30, 8, 45), de.gun.dashboard.reloaded.erinnerung.terminErinnerungZeit(deTermin, 15, acht, la))
+        assertEquals(LocalDateTime.of(2026, 10, 30, 8, 45), zeit(deTermin, la))
         // Ganztägig: Vortag zur eingestellten Ortszeit
         val gt = EigenerTermin(id = "c", titel = "Urlaub", von = "30.10.2026", ganztags = true)
-        assertEquals(LocalDateTime.of(2026, 10, 29, 21, 0), de.gun.dashboard.reloaded.erinnerung.terminErinnerungZeit(gt, 15, acht, la))
-        assertEquals("17:00 (09:00 " + Zeitzonen.name("America/Los_Angeles") + ")", de.gun.dashboard.reloaded.erinnerung.terminBeginnText(laTermin, Zeitzonen.DEUTSCHLAND))
-        assertEquals("09:00", de.gun.dashboard.reloaded.erinnerung.terminBeginnText(laTermin, la))
+        assertEquals(LocalDateTime.of(2026, 10, 29, 21, 0), zeit(gt, la))
+        val b = terminBeginne(laTermin, emptyList(), jetzt).single()
+        val tag = LocalDate.of(2026, 10, 30)
+        assertEquals("Beginnt um 17:00 (09:00 " + Zeitzonen.name("America/Los_Angeles") + ")", beginnText(b, tag, Zeitzonen.DEUTSCHLAND))
+        assertEquals("Beginnt um 09:00", beginnText(b, tag, la))
+        assertEquals("Beginnt am Fr 30.10. um 09:00", beginnText(b, tag.minusDays(1), la))
+        assertEquals("Morgen ganztägig", beginnText(terminBeginne(gt, emptyList(), jetzt).single(), tag.minusDays(1)))
+    }
+    @Test fun erinnerungSerie() {
+        val de = Zeitzonen.DEUTSCHLAND
+        val abend = LocalTime.of(21, 0)
+        // Wöchentlich montags seit Januar; der erste Termin liegt lange zurück
+        val t = EigenerTermin(id = "s", titel = "Lage", von = "05.01.2026", zeitVon = "09:00", zeitBis = "10:00", wiederholung = "weekly", erinnerungen = listOf(1440, 30))
+        val jetzt = LocalDateTime.of(2026, 10, 19, 8, 45) // Montag, die 30-Minuten-Erinnerung (8:30) ist vorbei
+        val l = terminErinnerungen(t, listOf(15), abend, jetzt, de)
+        assertEquals(LocalDateTime.of(2026, 10, 25, 9, 0), l[0].zeit); assertEquals(1440, l[0].minuten)
+        // Über die Zeitumstellung am 25.10. bleibt es bei 8:30 Ortszeit
+        assertEquals(LocalDateTime.of(2026, 10, 26, 8, 30), l[1].zeit)
+        assertEquals(10, l.size) // fünf Wochen zu je zwei Erinnerungen
+        assertEquals(l.size, l.map { it.beginn.zeit to it.minuten }.toSet().size)
+        // Jahrestermin außerhalb der fünf Wochen: die nächste Erinnerung ist trotzdem geplant
+        val j = terminErinnerungen(EigenerTermin(id = "j", von = "01.03.2020", ganztags = true, wiederholung = "yearly"), listOf(15), abend, jetzt, de)
+        assertEquals(LocalDateTime.of(2027, 2, 28, 21, 0), j.single().zeit)
+        // Leer = keine, null = Standard (mehrere)
+        assertTrue(terminErinnerungen(t.copy(erinnerungen = emptyList()), listOf(15), abend, jetzt, de).isEmpty())
+        assertEquals(listOf(1440, 15), erinnerungMinuten(t.copy(erinnerungen = null), false, listOf(15, 1440)))
+        // Im Gerätekalender: einzelne gelöschte Termine erinnern nicht, verschobene zur neuen Zeit
+        fun g(tag: Int, h: Int): de.gun.dashboard.reloaded.geraet.GeraetTermin {
+            val s = LocalDateTime.of(2026, 10, tag, h, 0)
+            return de.gun.dashboard.reloaded.geraet.GeraetTermin(7, "1", "Lage", s, s.plusHours(1), false, "", "", "FREQ=WEEKLY",
+                s.atZone(de).toInstant().toEpochMilli(), zone = "Europe/Berlin")
+        }
+        val ge = terminErinnerungen(t.copy(nativId = "7", erinnerungen = listOf(30)), listOf(15), abend, jetzt, de, listOf(g(12, 9), g(30, 11)))
+        assertEquals(listOf(LocalDateTime.of(2026, 10, 30, 10, 30)), ge.map { it.zeit })
+    }
+    @Test fun erinnerungTexte() {
+        assertEquals("Zum Beginn", erinnerungText(0)); assertEquals("30 Min vorher", erinnerungText(30)); assertEquals("2 Std vorher", erinnerungText(120))
+        assertEquals("90 Min vorher", erinnerungText(90)); assertEquals("1 Tag vorher", erinnerungText(1440)); assertEquals("2 Wochen vorher", erinnerungText(20160))
+        assertEquals("Vortag", erinnerungText(30, true)); assertEquals("Am selben Tag", erinnerungText(0, true)); assertEquals("1 Woche vorher", erinnerungText(10080, true))
+        assertEquals("Stabsgebäude", navigationsZiel(" Stabsgebäude ")); assertNull(navigationsZiel("https://meet.example.com/x")); assertNull(navigationsZiel(""))
+        // Alte Einstellung (ein Vorlauf) gilt weiter
+        assertEquals(listOf(45), JsonFormat.decodeFromString(Benachrichtigungen.serializer(), """{"vorlaufMin":45}""").standard)
+        val rund = JsonFormat.decodeFromString(EigenerTermin.serializer(), JsonFormat.encodeToString(EigenerTermin.serializer(), EigenerTermin(id = "x", erinnerungen = emptyList())))
+        assertEquals(emptyList<Int>(), rund.erinnerungen)
+        assertNull(JsonFormat.decodeFromString(EigenerTermin.serializer(), """{"id":"x"}""").erinnerungen)
+    }
+    @Test fun geteilterText() {
+        assertEquals("Milch holen" to "", geteiltZerlegen("  Milch holen "))
+        assertEquals("Einkauf" to "Milch\nBrot", geteiltZerlegen("Einkauf\nMilch\nBrot"))
+        assertEquals("Artikel" to "https://example.com", geteiltZerlegen("https://example.com", "Artikel"))
+        val lang = "Wort ".repeat(60).trim()
+        val (titel, rest) = geteiltZerlegen(lang)
+        assertTrue(titel.length <= 102 && titel.endsWith("Wort …")); assertEquals(lang, rest)
+    }
+    @Test fun verschluesselteSicherung() {
+        val text = """{"app":"Soldaten Dashboard","notiz":"äöü ✓"}"""
+        val k = Verschluesselung.ableiten("Geheim-äß-1", runden = 10_000)
+        val b = Verschluesselung.verschluesseln(text, k)
+        assertTrue(Verschluesselung.istVerschluesselt(b)); assertFalse(Verschluesselung.istVerschluesselt(text.toByteArray()))
+        assertFalse(b.toString(Charsets.ISO_8859_1).contains("Soldaten"))
+        assertEquals(text, Verschluesselung.entschluesseln(b, "Geheim-äß-1"))
+        // Zwei Sicherungen desselben Inhalts unterscheiden sich
+        assertFalse(b.contentEquals(Verschluesselung.verschluesseln(text, k)))
+        assertThrows(Verschluesselung.FalschesPasswort::class.java) { Verschluesselung.entschluesseln(b, "falsch") }
+        // Veränderter Kopf (Salz) und veränderter Inhalt fallen auf
+        for (i in listOf(15, b.size - 1)) assertThrows(Verschluesselung.FalschesPasswort::class.java) {
+            Verschluesselung.entschluesseln(b.copyOf().also { it[i] = (it[i] + 1).toByte() }, "Geheim-äß-1")
+        }
+    }
+    @Test fun autoSicherung() {
+        val heute = LocalDate.of(2026, 12, 23)
+        val s = SicherungsStand(auto = true, ordner = "content://x")
+        assertTrue(AutoSicherung.faellig(s, heute)); assertFalse(AutoSicherung.faellig(s.copy(auto = false), heute))
+        assertTrue(AutoSicherung.faellig(s.copy(autoLetzte = "16.12.2026"), heute)); assertFalse(AutoSicherung.faellig(s.copy(autoLetzte = "17.12.2026"), heute))
+        val namen = (1..7).map { AutoSicherung.dateiname(LocalDateTime.of(2026, 11, it, 8, 0, 5)) }
+        // Nur die ältesten eigenen Dateien, niemals fremde
+        assertEquals(namen.take(2).toSet(), AutoSicherung.ueberzaehlige(namen + "Urlaub.pdf" + "SoldatenDashboard_v1.8.1_2026-01-01.json").toSet())
+    }
+    @Test fun googleAuszug() {
+        val d = AppDaten(
+            medizin = Medizin(igf = listOf(MedEintrag(id = "i", art = "GEHEIM"))), dokumente = listOf(Dokument(id = "d", art = "GEHEIM")),
+            notizen = Notizen(listOf(Notiz("n", "GEHEIM"))), todos = Aufgaben(listOf(Aufgabe("a", "GEHEIM"))),
+            kalender = Kalender(eigene = listOf(EigenerTermin(id = "e", titel = "GEHEIM")), quellen = listOf(KalenderQuelle(id = "q", url = "https://GEHEIM"))),
+            avz = Avz(listOf(AvzZeitraum(id = "v", einsatz = "GEHEIM"))), sicherung = SicherungsStand(ordner = "GEHEIM"),
+            urlaub = Urlaub(24.0, zeitraeume = listOf(UrlaubZeitraum("u", "01.08.2026", "05.08.2026", 5.0, "GEHEIM"))),
+            ueberstunden = Ueberstunden(listOf(UeberstundenEintrag("o", "01.08.2026", 2.5, "GEHEIM"))),
+            duz = Duz(listOf(DuzDienst("w", "01.08.2026", "18:00", "06:00", "GEHEIM"))),
+        )
+        val aus = Speicher.googleAuszug(d)
+        assertFalse(JsonFormat.encodeToString(AppDaten.serializer(), aus).contains("GEHEIM"))
+        assertEquals(5.0, aus.urlaub.zeitraeume.single().tage, 0.0); assertEquals(2.5, aus.ueberstunden.eintraege.single().stunden, 0.0)
+        assertEquals("18:00", aus.duz.dienste.single().von)
     }
     @Test fun kachelWidget() {
         val z = listOf(
             de.gun.dashboard.reloaded.widget.WidgetZeile("tag", "Heute, 10. Nov"),
-            de.gun.dashboard.reloaded.widget.WidgetZeile("aufgabe", "☐ Tankabrechnung", "08:00", ziel = "todo"),
+            de.gun.dashboard.reloaded.widget.WidgetZeile("aufgabe", "☐ Tankabrechnung", "08:00", ziel = "todo", aufgabeId = "t1"),
             de.gun.dashboard.reloaded.widget.WidgetZeile("termin", "YouTube Call", "11:00|12:00", ziel = "termin"),
             de.gun.dashboard.reloaded.widget.WidgetZeile("tag", "Morgen, 11. Nov"),
             de.gun.dashboard.reloaded.widget.WidgetZeile("termin", "Urlaub", "", ziel = "termin"),
@@ -203,7 +294,7 @@ class LogikTest {
         val k = de.gun.dashboard.reloaded.widget.KachelWidget.kachelnBilden(z, endzeit = true)
         // „Heute“ ohne Überschrift, „Morgen“ als eigene Zeile
         assertEquals(4, k.size)
-        assertEquals(de.gun.dashboard.reloaded.widget.Kachel("08:00", "Tankabrechnung", "todo"), k[0])
+        assertEquals(de.gun.dashboard.reloaded.widget.Kachel("08:00", "Tankabrechnung", "todo", "t1"), k[0])
         assertEquals("11:00–12:00", k[1].zeit)
         assertEquals(de.gun.dashboard.reloaded.widget.Kachel("", "Morgen, 11. Nov", "tag"), k[2])
         assertEquals("ganztägig", k[3].zeit)

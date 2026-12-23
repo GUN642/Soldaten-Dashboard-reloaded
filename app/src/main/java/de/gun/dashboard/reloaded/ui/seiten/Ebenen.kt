@@ -266,6 +266,17 @@ fun EinrichtungEbene(rechteAnfragen: () -> Unit) {
 // ================================================================== Changelog
 
 private val CHANGELOG = listOf(
+    "1.9.0" to listOf(
+        "Serientermine: Es wird jetzt an jeden Termin der Serie erinnert, nicht nur an den ersten. Im Kalender verschobene oder einzeln gelöschte Termine werden berücksichtigt.",
+        "Erinnerungen kommen auf die Minute genau.",
+        "Neu: Mehrere und eigene Erinnerungszeiten – je Termin beim Anlegen, als Standard unter Menü › Benachrichtigungen.",
+        "Neu: Knöpfe in Benachrichtigungen – „Erledigt“ (Aufgaben), „Navigation starten“ (Termine mit Ort) und „In 1 Stunde“.",
+        "Neu: Aufgaben direkt im Agenda- und Kachel-Widget über das Kästchen abhaken.",
+        "Neu: Text aus anderen Apps über „Teilen“ als Aufgabe oder Notiz übernehmen.",
+        "Neu: Wöchentliche verschlüsselte Sicherung in einen Ordner deiner Wahl (Menü › Sicherung). „Importieren“ öffnet auch diese Dateien.",
+        "Datenschutz: Akte, Dokumente, Anhänge, eigene Termine, Kalender-Links, Aufgaben, Notizen und Auslandsverwendungen gehen nicht mehr ins Google-Backup.",
+        "Der Test „Samsung Erinnerungen“ und die zugehörige Berechtigung sind entfernt.",
+    ),
     "1.8.1" to listOf(
         "Wetter-Widget (meteoblue): Menü › Widget › „meteoblue unten abschneiden“ mit Vorschau – z. B. die Windgrafik ausblenden, damit das Widget kleiner wird.",
     ),

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- Google-Backup: nur der Auszug ohne sensible Bereiche (siehe Speicher.googleAuszug) -->
     <cloud-backup>
-        <include domain="file" path="." />
-        <include domain="sharedpref" path="." />
+        <include domain="file" path="google" />
     </cloud-backup>
+    <!-- Direkter Umzug auf ein neues Handy: vollständig -->
     <device-transfer>
         <include domain="file" path="." />
         <include domain="sharedpref" path="." />
