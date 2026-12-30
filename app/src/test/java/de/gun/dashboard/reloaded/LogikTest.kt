@@ -345,4 +345,20 @@ class LogikTest {
         val t = icsLesen("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nSUMMARY:Test\\, eins\r\nDTSTART;VALUE=DATE:20261003\r\nDTEND;VALUE=DATE:20261004\r\nEND:VEVENT\r\nEND:VCALENDAR")
         assertEquals("Test, eins", t[0].titel); assertTrue(t[0].allDay)
     }
+
+    // ---- Widget-Schrift ----
+    @Test fun widgetZeilenAlsBildBleibenImSpeicherrahmen() {
+        val punkte = 1080L * 2340
+        val normal = List(30) { "Besprechung Staffel" }
+        assertEquals(30, de.gun.dashboard.reloaded.widget.zeilenAlsBild(normal, 2.8f, 350f, punkte))
+        val lang = List(200) { "Sehr langer Titel mit Emoji 🎂 ".repeat(3) }
+        val n = de.gun.dashboard.reloaded.widget.zeilenAlsBild(lang, 2.8f, 350f, punkte)
+        assertTrue(n in 1..40)
+        assertTrue(de.gun.dashboard.reloaded.widget.zeilenAlsBild(List(200) { "x" }, 2.8f, 350f, punkte) <= 120)
+    }
+
+    @Test fun widgetErkenntFarbigeZeichen() {
+        assertTrue(de.gun.dashboard.reloaded.widget.enthaeltFarbiges("Geburtstag 🎂"))
+        assertTrue(!de.gun.dashboard.reloaded.widget.enthaeltFarbiges("Übung · 08:00–16:30 (KW 53) „Test“ …"))
+    }
 }

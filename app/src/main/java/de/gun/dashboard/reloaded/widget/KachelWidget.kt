@@ -14,11 +14,10 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -32,10 +31,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.text.FontFamily
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.gun.dashboard.reloaded.MainActivity
@@ -67,7 +63,7 @@ class KachelWidget : GlanceAppWidget() {
             val heute = LocalDate.now()
             val kacheln = remember(d, termine, heute) { kachelnBilden(AgendaWidget.zeilenBilden()) }
             val w = d.widget
-            KachelInhalt(kacheln, w.modus == "hell", ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f, heute, w.endzeit)
+            WidgetRahmen { KachelInhalt(kacheln, w.modus == "hell", ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f, heute, w.endzeit) }
         }
     }
 
@@ -104,44 +100,48 @@ private fun KachelInhalt(kacheln: List<Kachel>, hell: Boolean, deck: Float, heut
     val text = if (hell) Color(0xFF111111) else Color.White
     val leise = if (hell) Color(0xFF6A6A6A) else Color(0xFF9B9B9B)
     val rot = Color(0xFFD71921)
+    val breite = LocalWidgetSchrift.current.breite
+    val alsBild = zeilenAlsBild(kacheln.map { it.titel })
 
     Column(GlanceModifier.fillMaxSize().background(hg).cornerRadius(26.dp).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)) {
         Row(GlanceModifier.fillMaxWidth().clickable(appAktion("kalender")), verticalAlignment = Alignment.CenterVertically) {
-            Text("TERMINE", style = TextStyle(color = ColorProvider(text), fontSize = 21.sp, fontWeight = FontWeight.Bold))
-            Text(".", style = TextStyle(color = ColorProvider(rot), fontSize = 21.sp, fontWeight = FontWeight.Bold))
+            WidgetText("TERMINE", text, 21.sp, fett = true)
+            WidgetText(".", rot, 21.sp, fett = true)
             Spacer(GlanceModifier.width(10.dp))
-            Text(
+            WidgetText(
                 WOCHENTAGE[heute.dayOfWeek.value - 1].uppercase() + " " + heute.dayOfMonth + ". " +
                     MONATE_KURZ[heute.monthValue - 1].uppercase() + " · KW " + kalenderwoche(heute),
-                style = TextStyle(color = ColorProvider(leise), fontSize = 12.sp), maxLines = 1,
-                modifier = GlanceModifier.defaultWeight()
+                leise, 12.sp, GlanceModifier.defaultWeight(), zeilen = 1, einpassen = true,
+                maxBreite = breite - 76.dp - chakraBreite("TERMINE.", 21.sp, fett = true)
             )
             Box(
                 GlanceModifier.size(38.dp).cornerRadius(19.dp).background(rot).clickable(appAktion("neuerTermin")),
                 contentAlignment = Alignment.Center
             ) {
-                Text("+", style = TextStyle(color = ColorProvider(Color.White), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                WidgetText("+", Color.White, 22.sp, fett = true, zentriert = true)
             }
         }
         Spacer(GlanceModifier.height(8.dp))
         if (kacheln.isEmpty()) {
             Box(GlanceModifier.fillMaxWidth().cornerRadius(14.dp).background(kachelHg).padding(horizontal = 12.dp, vertical = 9.dp).clickable(appAktion("kalender"))) {
-                Text("Keine Termine.", style = TextStyle(color = ColorProvider(leise), fontSize = 13.sp))
+                WidgetText("Keine Termine.", leise, 13.sp)
             }
         } else {
             LazyColumn(GlanceModifier.fillMaxSize()) {
-                items(kacheln) { k -> KachelAnzeigen(k, kachelHg, text, leise, rot, endzeit) }
+                itemsIndexed(kacheln) { i, k -> KachelAnzeigen(k, kachelHg, text, leise, rot, endzeit, i < alsBild) }
             }
         }
     }
 }
 
 @Composable
-private fun KachelAnzeigen(k: Kachel, hg: Color, text: Color, leise: Color, rot: Color, endzeit: Boolean) {
+private fun KachelAnzeigen(k: Kachel, hg: Color, text: Color, leise: Color, rot: Color, endzeit: Boolean, alsBild: Boolean) {
+    val zeitBreite = if (endzeit) 82.dp else 46.dp
+    val titelBreite = LocalWidgetSchrift.current.breite - 66.dp - zeitBreite
     if (k.ziel == "tag") {
-        Text(
-            k.titel.uppercase(), maxLines = 1, modifier = GlanceModifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
-            style = TextStyle(color = ColorProvider(leise), fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        WidgetText(
+            k.titel.uppercase(), leise, 10.sp, GlanceModifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+            fett = true, mono = true, zeilen = 1, maxBreite = LocalWidgetSchrift.current.breite - 32.dp, alsBild = alsBild,
         )
         return
     }
@@ -154,9 +154,8 @@ private fun KachelAnzeigen(k: Kachel, hg: Color, text: Color, leise: Color, rot:
                     Text("☐", style = TextStyle(color = ColorProvider(rot), fontSize = 18.sp))
                 }
                 Row(GlanceModifier.defaultWeight().height(34.dp).padding(end = 10.dp).clickable(appAktion("todo")), verticalAlignment = Alignment.CenterVertically) {
-                    Text(k.zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
-                        maxLines = 1, modifier = GlanceModifier.width(if (endzeit) 82.dp else 46.dp))
-                    Text(k.titel, style = TextStyle(color = ColorProvider(text), fontSize = 14.sp), maxLines = 1)
+                    WidgetText(k.zeit, leise, 11.sp, GlanceModifier.width(zeitBreite), mono = true, zeilen = 1, maxBreite = zeitBreite - 4.dp, einpassen = true, alsBild = alsBild)
+                    WidgetText(k.titel, text, 14.sp, zeilen = 1, maxBreite = titelBreite, alsBild = alsBild)
                 }
             }
         } else Row(
@@ -167,13 +166,12 @@ private fun KachelAnzeigen(k: Kachel, hg: Color, text: Color, leise: Color, rot:
             Box(GlanceModifier.width(32.dp), contentAlignment = Alignment.Center) {
                 Text("●", style = TextStyle(color = ColorProvider(rot), fontSize = 8.sp))
             }
-            Text(k.zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
-                maxLines = 1, modifier = GlanceModifier.width(if (endzeit) 82.dp else 46.dp))
-            Text(k.titel, style = TextStyle(color = ColorProvider(text), fontSize = 14.sp), maxLines = 1)
+            WidgetText(k.zeit, leise, 11.sp, GlanceModifier.width(zeitBreite), mono = true, zeilen = 1, maxBreite = zeitBreite - 4.dp, einpassen = true, alsBild = alsBild)
+            WidgetText(k.titel, text, 14.sp, zeilen = 1, maxBreite = titelBreite, alsBild = alsBild)
         }
     }
 }
 
-class KachelWidgetEmpfaenger : GlanceAppWidgetReceiver() {
+class KachelWidgetEmpfaenger : SkalierbarerEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = KachelWidget()
 }

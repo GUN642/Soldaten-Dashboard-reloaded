@@ -56,7 +56,7 @@ Im Menü unter **Design**:
 * **System** – folgt Hell/Dunkel des Geräts
 
 Dazu sieben Akzentfarben (Nothing-Rot, Orange, Amber, Grün, Blau, Violett, Mono) sowie
-Punktschrift und Punktraster zum Ein- und Ausschalten, Schriftart wählbar (Standard oder Chakra Petch).
+Punktschrift und Punktraster zum Ein- und Ausschalten, Schriftart wählbar (Standard oder Chakra Petch, auch in den Widgets).
 
 ## Daten aus dem alten Dashboard übernehmen
 

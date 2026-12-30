@@ -16,13 +16,12 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
@@ -36,8 +35,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
-import androidx.glance.text.FontFamily
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
@@ -103,7 +100,7 @@ class AgendaWidget : GlanceAppWidget() {
             val heute = LocalDate.now()
             val zeilen = remember(d, termine, heute) { zeilenBilden() }
             val w = d.widget
-            Inhalt(zeilen, w.modus == "hell", ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f, heute, w.endzeit)
+            WidgetRahmen { Inhalt(zeilen, w.modus == "hell", ((w.deckkraft ?: 85).coerceIn(0, 100)) / 100f, heute, w.endzeit) }
         }
     }
 
@@ -161,40 +158,44 @@ private fun Inhalt(zeilen: List<WidgetZeile>, hell: Boolean, deck: Float, heute:
     val text = if (hell) Color(0xFF111111) else Color.White
     val leise = if (hell) Color(0xFF6A6A6A) else Color(0xFF9B9B9B)
     val rot = Color(0xFFD71921)
+    val alsBild = zeilenAlsBild(zeilen.map { it.titel + " " + it.unter })
     val oeffnen = actionStartActivity(Intent().setClassName("de.gun.dashboard.reloaded", MainActivity::class.java.name).putExtra("ziel", "heute"))
 
     Column(GlanceModifier.fillMaxSize().background(hg).cornerRadius(22.dp).padding(14.dp).clickable(oeffnen)) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("●", style = TextStyle(color = ColorProvider(rot), fontSize = 10.sp))
             Spacer(GlanceModifier.width(6.dp))
-            Text(
+            WidgetText(
                 WOCHENTAGE[heute.dayOfWeek.value - 1].uppercase() + " " + heute.dayOfMonth + ". " + MONATE_KURZ[heute.monthValue - 1].uppercase(),
-                style = TextStyle(color = ColorProvider(text), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                text, 14.sp, fett = true, mono = true,
             )
             Spacer(GlanceModifier.defaultWeight())
-            Text("KW " + kalenderwoche(heute), style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace))
+            WidgetText("KW " + kalenderwoche(heute), leise, 11.sp, mono = true)
         }
         Spacer(GlanceModifier.height(8.dp))
         if (zeilen.isEmpty()) {
-            Text("Keine Termine.", style = TextStyle(color = ColorProvider(leise), fontSize = 13.sp))
+            WidgetText("Keine Termine.", leise, 13.sp)
         } else {
             LazyColumn(GlanceModifier.fillMaxSize()) {
-                items(zeilen) { z -> ZeileAnzeigen(z, text, leise, endzeit) }
+                itemsIndexed(zeilen) { i, z -> ZeileAnzeigen(z, text, leise, endzeit, i < alsBild) }
             }
         }
     }
 }
 
 @Composable
-private fun ZeileAnzeigen(z: WidgetZeile, text: Color, leise: Color, endzeit: Boolean) {
+private fun ZeileAnzeigen(z: WidgetZeile, text: Color, leise: Color, endzeit: Boolean, alsBild: Boolean) {
+    val breite = LocalWidgetSchrift.current.breite - 28.dp
+    val zeitBreite = if (endzeit) 78.dp else 44.dp
     val ziel = actionStartActivity(Intent().setClassName("de.gun.dashboard.reloaded", MainActivity::class.java.name)
         .putExtra("ziel", if (z.ziel == "todo") "todo" else "kalender"))
     if (z.art == "tag") {
         Row(GlanceModifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(z.titel.uppercase(), style = TextStyle(color = ColorProvider(leise), fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
+            WidgetText(z.titel.uppercase(), leise, 10.sp, fett = true, mono = true, alsBild = alsBild)
             if (z.unter.isNotEmpty()) {
                 Spacer(GlanceModifier.width(6.dp))
-                Text("· " + z.unter, style = TextStyle(color = ColorProvider(leise), fontSize = 10.sp), maxLines = 1)
+                WidgetText("· " + z.unter, leise, 10.sp, zeilen = 1, alsBild = alsBild,
+                    maxBreite = breite - 6.dp - chakraBreite(z.titel.uppercase(), 10.sp, fett = true))
             }
         }
         return
@@ -210,15 +211,14 @@ private fun ZeileAnzeigen(z: WidgetZeile, text: Color, leise: Color, endzeit: Bo
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(GlanceModifier.width(3.dp).height(18.dp).background(Color(z.farbe or 0xFF000000.toInt())).cornerRadius(2.dp)) {}
             Spacer(GlanceModifier.width(8.dp))
-            Text(zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
-                modifier = GlanceModifier.width(if (endzeit) 78.dp else 44.dp), maxLines = 1)
+            WidgetText(zeit, leise, 11.sp, GlanceModifier.width(zeitBreite), mono = true, zeilen = 1, maxBreite = zeitBreite - 4.dp, einpassen = true, alsBild = alsBild)
             Box(GlanceModifier.width(30.dp).height(30.dp).clickable(abhakenAktion(z.aufgabeId)), contentAlignment = Alignment.CenterStart) {
                 Text("☐", style = TextStyle(color = ColorProvider(text), fontSize = 19.sp))
             }
-            Text(
+            WidgetText(
                 z.titel.removePrefix("☐ ") + if (z.unter.isNotEmpty()) " · " + z.unter else "",
-                style = TextStyle(color = ColorProvider(text), fontSize = 13.sp), maxLines = 1,
-                modifier = GlanceModifier.defaultWeight().clickable(ziel)
+                text, 13.sp, GlanceModifier.defaultWeight().clickable(ziel), zeilen = 1,
+                maxBreite = breite - 41.dp - zeitBreite, alsBild = alsBild,
             )
         }
         return
@@ -226,15 +226,14 @@ private fun ZeileAnzeigen(z: WidgetZeile, text: Color, leise: Color, endzeit: Bo
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).clickable(ziel), verticalAlignment = Alignment.CenterVertically) {
         Box(GlanceModifier.width(3.dp).height(18.dp).background(Color(z.farbe or 0xFF000000.toInt())).cornerRadius(2.dp)) {}
         Spacer(GlanceModifier.width(8.dp))
-        Text(zeit, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
-            modifier = GlanceModifier.width(if (endzeit) 78.dp else 44.dp), maxLines = 1)
-        Text(
+        WidgetText(zeit, leise, 11.sp, GlanceModifier.width(zeitBreite), mono = true, zeilen = 1, maxBreite = zeitBreite - 4.dp, einpassen = true, alsBild = alsBild)
+        WidgetText(
             z.titel + if (z.unter.isNotEmpty()) " · " + z.unter else "",
-            style = TextStyle(color = ColorProvider(text), fontSize = 13.sp), maxLines = 1
+            text, 13.sp, zeilen = 1, maxBreite = breite - 11.dp - zeitBreite, alsBild = alsBild,
         )
     }
 }
 
-class AgendaWidgetEmpfaenger : GlanceAppWidgetReceiver() {
+class AgendaWidgetEmpfaenger : SkalierbarerEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = AgendaWidget()
 }

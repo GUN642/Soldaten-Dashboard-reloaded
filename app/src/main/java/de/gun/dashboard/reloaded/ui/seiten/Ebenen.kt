@@ -266,6 +266,9 @@ fun EinrichtungEbene(rechteAnfragen: () -> Unit) {
 // ================================================================== Changelog
 
 private val CHANGELOG = listOf(
+    "1.9.3" to listOf(
+        "Die Schriftart „Chakra Petch“ gilt jetzt auch für alle Widgets (ab Android 12). Mit „Standard“ sehen die Widgets aus wie bisher.",
+    ),
     "1.9.2" to listOf(
         "Neu: Schriftart „Chakra Petch“ zur Auswahl unter Menü › Design. Sie gilt für die ganze App, auch für Überschriften; die Widgets bleiben unverändert.",
     ),

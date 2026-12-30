@@ -11,7 +11,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -28,11 +27,8 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
-import androidx.glance.text.FontFamily
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import de.gun.dashboard.reloaded.MainActivity
 import de.gun.dashboard.reloaded.daten.Speicher
 import de.gun.dashboard.reloaded.logik.fristenZaehlen
@@ -87,7 +83,7 @@ class KennzahlenWidget : GlanceAppWidget() {
         val saldo = mehrarbeitSaldo(d)
         val (warn, ab) = fristenZaehlen(d)
         val f = farben()
-        provideContent {
+        provideContent { WidgetRahmen {
             Row(GlanceModifier.fillMaxSize().background(f.hg).cornerRadius(22.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Kachel(zahl(urlaub.rest), "RESTURLAUB", if (urlaub.rest <= 0) ROT else if (urlaub.rest <= 5) GELB else f.text, f, oeffnen("urlaub"))
                 Spacer(GlanceModifier.width(6.dp))
@@ -95,22 +91,23 @@ class KennzahlenWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(6.dp))
                 Kachel(warn.toString() + if (ab > 0) "+$ab" else "", "FRISTEN", if (ab > 0) ROT else if (warn > 0) GELB else GRUEN, f, oeffnen("lehrgaenge"))
             }
-        }
+        } }
     }
 }
 
 @Composable
 private fun androidx.glance.layout.RowScope.Kachel(wert: String, label: String, farbe: Color, f: WidgetFarben, klick: Action) {
+    val platz = (LocalWidgetSchrift.current.breite - 32.dp) / 3 - 16.dp
     Column(
         GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(14.dp).background(f.text.copy(alpha = 0.07f)).padding(8.dp).clickable(klick),
         verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(wert, style = TextStyle(color = ColorProvider(farbe), fontSize = if (wert.length > 5) 18.sp else 22.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace), maxLines = 1)
-        Text(label, style = TextStyle(color = ColorProvider(f.leise), fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace), maxLines = 1)
+        WidgetText(wert, farbe, if (wert.length > 5) 18.sp else 22.sp, fett = true, mono = true, zeilen = 1, maxBreite = platz, einpassen = true)
+        WidgetText(label, f.leise, 9.sp, fett = true, mono = true, zeilen = 1, maxBreite = platz, einpassen = true)
     }
 }
 
-class KennzahlenWidgetEmpfaenger : GlanceAppWidgetReceiver() {
+class KennzahlenWidgetEmpfaenger : SkalierbarerEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = KennzahlenWidget()
 }
 
@@ -125,30 +122,33 @@ class WetterWidget : GlanceAppWidget() {
         val warnung: DwdWarnung? = if (!dash.dwdWarnungen) null
         else (try { DwdWarnDienst.laden(dash.ort) } catch (e: Exception) { DwdWarnDienst.aktuell.value.orEmpty() }).firstOrNull()
         val f = farben()
-        provideContent { WetterInhalt(wetter, warnung, dash.ort.name, f) }
+        provideContent { WidgetRahmen { WetterInhalt(wetter, warnung, dash.ort.name, f) } }
     }
 }
 
 @Composable
 private fun WetterInhalt(w: Wetter?, warnung: DwdWarnung?, ort: String, f: WidgetFarben) {
+    val breite = LocalWidgetSchrift.current.breite
     Column(GlanceModifier.fillMaxSize().background(f.hg).cornerRadius(22.dp).padding(12.dp).clickable(oeffnen("heute"))) {
         if (w == null) {
-            Text("Wetter nicht verfügbar", style = TextStyle(color = ColorProvider(f.leise), fontSize = 12.sp))
-            Text(ort, style = TextStyle(color = ColorProvider(f.leise), fontSize = 11.sp))
+            WidgetText("Wetter nicht verfügbar", f.leise, 12.sp)
+            WidgetText(ort, f.leise, 11.sp)
         } else {
             val tag = w.tage.firstOrNull()
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val grad = (w.grad?.roundToInt()?.toString() ?: "–") + "°"
+                val rechts = breite - 80.dp - chakraBreite(grad, 30.sp, fett = true)
                 Text(WetterDienst.zeichen(w.code), style = TextStyle(fontSize = 28.sp))
                 Spacer(GlanceModifier.width(8.dp))
-                Text((w.grad?.roundToInt()?.toString() ?: "–") + "°",
-                    style = TextStyle(color = ColorProvider(f.text), fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
+                WidgetText(grad,
+                    f.text, 30.sp, fett = true, mono = true)
                 Spacer(GlanceModifier.defaultWeight())
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(ort, style = TextStyle(color = ColorProvider(f.text), fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-                    Text(WetterDienst.text(w.code), style = TextStyle(color = ColorProvider(f.leise), fontSize = 11.sp), maxLines = 1)
-                    if (tag != null) Text(
+                    WidgetText(ort, f.text, 12.sp, fett = true, zeilen = 1, maxBreite = rechts)
+                    WidgetText(WetterDienst.text(w.code), f.leise, 11.sp, zeilen = 1, maxBreite = rechts)
+                    if (tag != null) WidgetText(
                         "${tag.max?.roundToInt() ?: "–"}° / ${tag.min?.roundToInt() ?: "–"}°" + if ((tag.regenWkt ?: 0) > 0) " · ${tag.regenWkt} %" else "",
-                        style = TextStyle(color = ColorProvider(f.leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace), maxLines = 1
+                        f.leise, 11.sp, mono = true, zeilen = 1, maxBreite = rechts, einpassen = true
                     )
                 }
             }
@@ -160,15 +160,15 @@ private fun WetterInhalt(w: Wetter?, warnung: DwdWarnung?, ort: String, f: Widge
                 Box(GlanceModifier.width(3.dp).height(26.dp).background(farbe).cornerRadius(2.dp)) {}
                 Spacer(GlanceModifier.width(6.dp))
                 Column {
-                    Text("⚠ " + warnung.ueberschrift.ifBlank { warnung.ereignis },
-                        style = TextStyle(color = ColorProvider(f.text), fontSize = 11.sp, fontWeight = FontWeight.Bold), maxLines = 2)
-                    Text(warnung.zeitraum(), style = TextStyle(color = ColorProvider(f.leise), fontSize = 10.sp), maxLines = 1)
+                    WidgetText("⚠ " + warnung.ueberschrift.ifBlank { warnung.ereignis },
+                        f.text, 11.sp, fett = true, zeilen = 2, maxBreite = breite - 45.dp)
+                    WidgetText(warnung.zeitraum(), f.leise, 10.sp, zeilen = 1, maxBreite = breite - 45.dp)
                 }
             }
         }
     }
 }
 
-class WetterWidgetEmpfaenger : GlanceAppWidgetReceiver() {
+class WetterWidgetEmpfaenger : SkalierbarerEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = WetterWidget()
 }

@@ -57,7 +57,14 @@ jobs:
 
       - name: Bildschirmfotos erzeugen
         continue-on-error: true
-        run: ./gradlew --no-daemon :app:recordPaparazziRelease 2>&1 | tail -40
+        run: ./gradlew --no-daemon :app:recordPaparazziRelease --tests '*Bildschirmfotos*' 2>&1 | tail -40
+
+      # Eigener Lauf: Robolectric und Paparazzi vertragen sich nicht in einem Prozess
+      - name: Widget-Bilder erzeugen
+        continue-on-error: true
+        run: |
+          ./gradlew --no-daemon :app:testReleaseUnitTest --tests '*WidgetBilder*' 2>&1 | tail -60
+          sed -n '/<system-out>/,$p;/<failure/,/<\/failure>/p' app/build/test-results/testReleaseUnitTest/*WidgetBilder*.xml | head -80
 
       - name: Bildschirmfotos ablegen
         if: always()

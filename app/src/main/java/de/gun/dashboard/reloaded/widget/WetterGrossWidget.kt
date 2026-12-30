@@ -32,12 +32,9 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
-import androidx.glance.text.FontFamily
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import de.gun.dashboard.reloaded.MainActivity
 import de.gun.dashboard.reloaded.daten.Speicher
 import de.gun.dashboard.reloaded.logik.WOCHENTAGE
@@ -65,12 +62,12 @@ class WetterGrossWidget : GlanceAppWidget() {
         if (quelle == "meteoblue") {
             try { MeteoblueBild.aktualisieren(context, dash.wetterUrl) } catch (e: Exception) { }
             val bild = MeteoblueBild.gespeichert(context, dash.wetterUrl, w.meteoblueKuerzen ?: 0)
-            provideContent { MeteoblueInhalt(bild, hell, deck) }
+            provideContent { WidgetRahmen(exakt = true) { MeteoblueInhalt(bild, hell, deck) } }
         } else {
             val wetter: Wetter? = try { WetterDienst.laden(dash.ort, false) } catch (e: Exception) { null }
             val warnung: DwdWarnung? = if (!dash.dwdWarnungen) null
             else (try { DwdWarnDienst.laden(dash.ort) } catch (e: Exception) { DwdWarnDienst.aktuell.value.orEmpty() }).firstOrNull()
-            provideContent { EinfachInhalt(wetter, warnung, dash.ort.name, hell, deck) }
+            provideContent { WidgetRahmen(exakt = true) { EinfachInhalt(wetter, warnung, dash.ort.name, hell, deck) } }
         }
     }
 
@@ -100,7 +97,7 @@ private fun MeteoblueInhalt(bild: Pair<Bitmap, Long>?, hell: Boolean, deck: Floa
     val leise = if (hell) Color(0xFF6A6A6A) else Color(0xFF9B9B9B)
     Box(GlanceModifier.fillMaxSize().background(hg).cornerRadius(22.dp).padding(8.dp).clickable(heuteOeffnen()), contentAlignment = Alignment.Center) {
         if (bild == null) {
-            Text("meteoblue wird geladen …", style = TextStyle(color = ColorProvider(leise), fontSize = 12.sp))
+            WidgetText("meteoblue wird geladen …", leise, 12.sp)
         } else {
             Image(ImageProvider(bild.first), "meteoblue Wetter", GlanceModifier.fillMaxSize(), contentScale = ContentScale.Fit)
         }
@@ -118,24 +115,27 @@ private fun EinfachInhalt(w: Wetter?, warnung: DwdWarnung?, ort: String, hell: B
 
     Column(GlanceModifier.fillMaxSize().background(hg).cornerRadius(22.dp).padding(12.dp).clickable(heuteOeffnen())) {
         if (w == null) {
-            Text("Wetter nicht verfügbar", style = TextStyle(color = ColorProvider(leise), fontSize = 12.sp))
-            Text(ort, style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp))
+            WidgetText("Wetter nicht verfügbar", leise, 12.sp)
+            WidgetText(ort, leise, 11.sp)
             return@Column
         }
         val tag = w.tage.firstOrNull()
         // Kopf: Symbol, Temperatur, Ort und Tageswerte
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val grad = (w.grad?.roundToInt()?.toString() ?: "–") + "°"
+            // Platz rechts neben Symbol und Temperatur
+            val rechts = groesse.width - 80.dp - chakraBreite(grad, 36.sp, fett = true)
             Text(WetterDienst.zeichen(w.code), style = TextStyle(fontSize = if (klein) 24.sp else 32.sp))
             Spacer(GlanceModifier.width(6.dp))
-            Text((w.grad?.roundToInt()?.toString() ?: "–") + "°",
-                style = TextStyle(color = ColorProvider(text), fontSize = if (klein) 26.sp else 36.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
+            WidgetText(grad,
+                text, if (klein) 26.sp else 36.sp, fett = true, mono = true)
             Spacer(GlanceModifier.defaultWeight())
             if (groesse.width >= 150.dp) Column(horizontalAlignment = Alignment.End) {
-                Text(ort, style = TextStyle(color = ColorProvider(text), fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-                Text(WetterDienst.text(w.code), style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp), maxLines = 1)
-                if (tag != null) Text(
+                WidgetText(ort, text, 12.sp, fett = true, zeilen = 1, maxBreite = rechts)
+                WidgetText(WetterDienst.text(w.code), leise, 11.sp, zeilen = 1, maxBreite = rechts)
+                if (tag != null) WidgetText(
                     "${tag.max?.roundToInt() ?: "–"}° / ${tag.min?.roundToInt() ?: "–"}°" + if ((tag.regenWkt ?: 0) > 0) " · ${tag.regenWkt} %" else "",
-                    style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace), maxLines = 1
+                    leise, 11.sp, mono = true, zeilen = 1, maxBreite = rechts, einpassen = true
                 )
             }
         }
@@ -147,9 +147,9 @@ private fun EinfachInhalt(w: Wetter?, warnung: DwdWarnung?, ort: String, hell: B
             Row(GlanceModifier.fillMaxWidth().cornerRadius(14.dp).background(text.copy(alpha = 0.07f)).padding(vertical = 6.dp)) {
                 stunden.forEach { s ->
                     Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(s.zeit.substringAfter("T").take(2), style = TextStyle(color = ColorProvider(leise), fontSize = 10.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center))
+                        WidgetText(s.zeit.substringAfter("T").take(2), leise, 10.sp, mono = true, zentriert = true)
                         Text(WetterDienst.zeichen(s.code), style = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center))
-                        Text((s.grad?.roundToInt()?.toString() ?: "–") + "°", style = TextStyle(color = ColorProvider(text), fontSize = 12.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center))
+                        WidgetText((s.grad?.roundToInt()?.toString() ?: "–") + "°", text, 12.sp, mono = true, zentriert = true)
                     }
                 }
             }
@@ -160,12 +160,12 @@ private fun EinfachInhalt(w: Wetter?, warnung: DwdWarnung?, ort: String, hell: B
             w.tage.drop(1).take(anzTage).forEach { t ->
                 val datum = runCatching { LocalDate.parse(t.datum) }.getOrNull()
                 Row(GlanceModifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(datum?.let { WOCHENTAGE[it.dayOfWeek.value - 1] } ?: "", style = TextStyle(color = ColorProvider(text), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                    WidgetText(datum?.let { WOCHENTAGE[it.dayOfWeek.value - 1] } ?: "", text, 12.sp, fett = true,
                         modifier = GlanceModifier.width(34.dp))
                     Text(WetterDienst.zeichen(t.code), style = TextStyle(fontSize = 15.sp), modifier = GlanceModifier.width(30.dp))
-                    Text(if ((t.regenWkt ?: 0) > 0) "${t.regenWkt} %" else "", style = TextStyle(color = ColorProvider(leise), fontSize = 11.sp, fontFamily = FontFamily.Monospace),
+                    WidgetText(if ((t.regenWkt ?: 0) > 0) "${t.regenWkt} %" else "", leise, 11.sp, mono = true,
                         modifier = GlanceModifier.defaultWeight())
-                    Text("${t.max?.roundToInt() ?: "–"}° / ${t.min?.roundToInt() ?: "–"}°", style = TextStyle(color = ColorProvider(text), fontSize = 12.sp, fontFamily = FontFamily.Monospace))
+                    WidgetText("${t.max?.roundToInt() ?: "–"}° / ${t.min?.roundToInt() ?: "–"}°", text, 12.sp, mono = true)
                 }
             }
         }
@@ -176,8 +176,8 @@ private fun EinfachInhalt(w: Wetter?, warnung: DwdWarnung?, ort: String, hell: B
             Row(GlanceModifier.fillMaxWidth().cornerRadius(10.dp).background(farbe.copy(alpha = 0.18f)).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(GlanceModifier.width(3.dp).height(22.dp).background(farbe).cornerRadius(2.dp)) {}
                 Spacer(GlanceModifier.width(6.dp))
-                Text("⚠ " + warnung.ueberschrift.ifBlank { warnung.ereignis },
-                    style = TextStyle(color = ColorProvider(text), fontSize = 11.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                WidgetText("⚠ " + warnung.ueberschrift.ifBlank { warnung.ereignis },
+                    text, 11.sp, fett = true, zeilen = 1, maxBreite = groesse.width - 45.dp)
             }
         }
     }
