@@ -1,6 +1,7 @@
 package de.gun.dashboard.reloaded
 
 import android.app.Application
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -57,7 +58,8 @@ class WidgetBilder {
         val rv = runBlocking { widget.compose(ctx, options = optionen, size = DpSize(breite.dp, hoehe.dp)) }
         val d = ctx.resources.displayMetrics.density
         val b = (breite * d).toInt(); val h = (hoehe * d).toInt()
-        val rahmen = FrameLayout(ctx)
+        // Listen füllt Android nur innerhalb eines AppWidgetHostView
+        val rahmen: FrameLayout = AppWidgetHostView(ctx)
         rahmen.addView(rv.apply(ctx, rahmen))
         repeat(2) {
             rahmen.measure(View.MeasureSpec.makeMeasureSpec(b, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))

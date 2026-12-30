@@ -180,7 +180,8 @@ fun textBild(ctx: Context, text: String, sp: Float, fett: Boolean, maxDp: Float,
         breite = Layout.getDesiredWidth(inhalt, p)
     }
     val satz = StaticLayout.Builder.obtain(inhalt, 0, inhalt.length, p, ceil(breite).toInt().coerceIn(1, maxPx))
-        .setMaxLines(zeilen).setEllipsize(TextUtils.TruncateAt.END).build()
+        .setMaxLines(zeilen).setEllipsize(TextUtils.TruncateAt.END)
+        .setIncludePad(false).build() // ohne die üppigen Ränder der Schrift, sonst stehen die Zeilen zu weit auseinander
     // Einfarbiger Text braucht nur die Deckkraft: ein Byte je Bildpunkt statt vier
     val roh = Bitmap.createBitmap(ctx.resources.displayMetrics, satz.width, satz.height.coerceAtLeast(1),
         if (farbig) Bitmap.Config.ARGB_8888 else Bitmap.Config.ALPHA_8)
