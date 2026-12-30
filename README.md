@@ -56,7 +56,7 @@ Im Menü unter **Design**:
 * **System** – folgt Hell/Dunkel des Geräts
 
 Dazu sieben Akzentfarben (Nothing-Rot, Orange, Amber, Grün, Blau, Violett, Mono) sowie
-Punktschrift und Punktraster zum Ein- und Ausschalten.
+Punktschrift und Punktraster zum Ein- und Ausschalten, Schriftart wählbar (Standard oder Chakra Petch).
 
 ## Daten aus dem alten Dashboard übernehmen
 
@@ -103,4 +103,4 @@ app/src/main/java/de/gun/dashboard/reloaded/
 ```
 
 Alle Angaben ohne Gewähr; die App ersetzt keine offizielle Nachweisführung.
-Schriften: Doto, JetBrains Mono, Space Grotesk (SIL Open Font License).
+Schriften: Doto, JetBrains Mono, Space Grotesk, Chakra Petch (SIL Open Font License).

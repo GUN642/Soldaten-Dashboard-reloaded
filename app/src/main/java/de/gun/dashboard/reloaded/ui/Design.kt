@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
@@ -38,6 +39,8 @@ data class Palette(
     val punktRaster: Boolean,
     /** Hoher Kontrast: Karten heller abgesetzt, kräftigere Ränder. */
     val kontrast: Boolean = false,
+    /** Chakra Petch statt der Standardschriften, auch für Überschriften. */
+    val chakra: Boolean = false,
 )
 
 /** Kontrastreichere Variante: Bereiche (Karten) und Einträge klar voneinander abgesetzt. */
@@ -82,10 +85,18 @@ val AKZENTE = listOf(
     Akzent("mono", "Mono", Color(0xFFFFFFFF), Color(0xFF000000)),
 )
 
+/** Wählbare Schriftarten: Kennung, Name, Beschreibung. */
+val SCHRIFTEN = listOf(
+    Triple("standard", "Standard", "Space Grotesk, JetBrains Mono"),
+    Triple("chakra", "Chakra Petch", "Kantig, technisch"),
+)
+
 fun palette(design: Design, systemDunkel: Boolean): Palette {
     val thema = if (design.thema == "system") (if (systemDunkel) "nothing" else "nothing-light") else design.thema
     val akz = AKZENTE.firstOrNull { it.id == design.akzent } ?: AKZENTE[0]
-    val ps = design.punktSchrift
+    val chakra = design.schrift == "chakra"
+    // Die Punktschrift gehört zu den Standardschriften; die Einstellung selbst bleibt erhalten.
+    val ps = design.punktSchrift && !chakra
     val pr = design.punktRaster
     val basis = when (thema) {
         "nothing-light" -> Palette(
@@ -115,7 +126,7 @@ fun palette(design: Design, systemDunkel: Boolean): Palette {
             Color(0xFFB4B4B4), ps, pr
         )
     }
-    return if (design.kontrast) basis.mitKontrast(thema) else basis
+    return (if (design.kontrast) basis.mitKontrast(thema) else basis).copy(chakra = chakra)
 }
 
 val LocalPalette = staticCompositionLocalOf { palette(Design(), true) }
@@ -125,19 +136,32 @@ object Schrift {
         Font(R.font.doto_semibold, FontWeight.SemiBold),
         Font(R.font.doto_extrabold, FontWeight.ExtraBold),
     )
-    val mono = FontFamily(
+    val monoStandard = FontFamily(
         Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
         Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
     )
-    val text = FontFamily(
+    val textStandard = FontFamily(
         Font(R.font.space_grotesk_regular, FontWeight.Normal),
         Font(R.font.space_grotesk_medium, FontWeight.Medium),
         Font(R.font.space_grotesk_bold, FontWeight.Bold),
     )
+    val chakra = FontFamily(
+        Font(R.font.chakra_petch_regular, FontWeight.Normal),
+        Font(R.font.chakra_petch_medium, FontWeight.Medium),
+        Font(R.font.chakra_petch_semibold, FontWeight.SemiBold),
+        Font(R.font.chakra_petch_bold, FontWeight.Bold),
+    )
+
+    /** Schriften nach der Einstellung unter Menü › Design. */
+    val mono: FontFamily @Composable @ReadOnlyComposable get() = LocalPalette.current.monoSchrift
+    val text: FontFamily @Composable @ReadOnlyComposable get() = LocalPalette.current.textSchrift
 }
 
+val Palette.monoSchrift: FontFamily get() = if (chakra) Schrift.chakra else Schrift.monoStandard
+val Palette.textSchrift: FontFamily get() = if (chakra) Schrift.chakra else Schrift.textStandard
+
 /** Überschriften in Punktschrift – oder, falls abgeschaltet, in der Monoschrift. */
-val Palette.titelSchrift: FontFamily get() = if (punktSchrift) Schrift.punkt else Schrift.mono
+val Palette.titelSchrift: FontFamily get() = if (punktSchrift) Schrift.punkt else monoSchrift
 
 @Composable
 fun ReloadedTheme(design: Design, inhalt: @Composable () -> Unit) {
@@ -170,15 +194,15 @@ fun ReloadedTheme(design: Design, inhalt: @Composable () -> Unit) {
     )
     val typo = MaterialTheme.typography.let { t ->
         t.copy(
-            bodyLarge = t.bodyLarge.copy(fontFamily = Schrift.text),
-            bodyMedium = t.bodyMedium.copy(fontFamily = Schrift.text),
-            bodySmall = t.bodySmall.copy(fontFamily = Schrift.text),
-            labelLarge = t.labelLarge.copy(fontFamily = Schrift.mono),
-            labelMedium = t.labelMedium.copy(fontFamily = Schrift.mono),
-            labelSmall = t.labelSmall.copy(fontFamily = Schrift.mono),
+            bodyLarge = t.bodyLarge.copy(fontFamily = p.textSchrift),
+            bodyMedium = t.bodyMedium.copy(fontFamily = p.textSchrift),
+            bodySmall = t.bodySmall.copy(fontFamily = p.textSchrift),
+            labelLarge = t.labelLarge.copy(fontFamily = p.monoSchrift),
+            labelMedium = t.labelMedium.copy(fontFamily = p.monoSchrift),
+            labelSmall = t.labelSmall.copy(fontFamily = p.monoSchrift),
             titleLarge = t.titleLarge.copy(fontFamily = p.titelSchrift, fontWeight = FontWeight.ExtraBold),
-            titleMedium = t.titleMedium.copy(fontFamily = Schrift.text, fontWeight = FontWeight.Bold),
-            titleSmall = t.titleSmall.copy(fontFamily = Schrift.text, fontWeight = FontWeight.Medium),
+            titleMedium = t.titleMedium.copy(fontFamily = p.textSchrift, fontWeight = FontWeight.Bold),
+            titleSmall = t.titleSmall.copy(fontFamily = p.textSchrift, fontWeight = FontWeight.Medium),
             headlineSmall = t.headlineSmall.copy(fontFamily = p.titelSchrift, fontWeight = FontWeight.ExtraBold),
         )
     }

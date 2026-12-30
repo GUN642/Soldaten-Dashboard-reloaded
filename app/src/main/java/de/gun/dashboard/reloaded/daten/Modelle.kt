@@ -421,6 +421,8 @@ data class Design(
     val reiterUnten: Boolean = false,
     /** Hoher Kontrast: Bereiche deutlicher abgesetzt. */
     val kontrast: Boolean = true,
+    /** Schriftart: "standard" (JetBrains Mono / Space Grotesk) oder "chakra" (Chakra Petch). */
+    val schrift: String = "standard",
 )
 
 @Serializable

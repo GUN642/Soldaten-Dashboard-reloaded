@@ -79,6 +79,8 @@ import de.gun.dashboard.reloaded.ui.Symbol
 import de.gun.dashboard.reloaded.ui.THEMEN
 import de.gun.dashboard.reloaded.ui.alleRechte
 import de.gun.dashboard.reloaded.ui.palette
+import de.gun.dashboard.reloaded.ui.SCHRIFTEN
+import de.gun.dashboard.reloaded.ui.textSchrift
 import de.gun.dashboard.reloaded.ui.titelSchrift
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -180,8 +182,29 @@ fun MenueEbene() {
                         }
                     }
                     Abstand()
+                    Etikett("Schriftart")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                        SCHRIFTEN.forEach { (id, name, beschreibung) ->
+                            val vorschau = palette(d.design.copy(schrift = id), !p.hell)
+                            val aktiv = p.chakra == vorschau.chakra
+                            Column(
+                                Modifier.weight(1f).clip(ECKEN_KLEIN).background(p.panelAlt)
+                                    .border(if (aktiv) 2.dp else 1.dp, if (aktiv) p.akzent else p.rand, ECKEN_KLEIN)
+                                    .clickable { Speicher.aendern { it.copy(design = it.design.copy(schrift = id)) } }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                androidx.compose.material3.Text(name, color = p.text,
+                                    style = androidx.compose.ui.text.TextStyle(fontFamily = vorschau.titelSchrift, fontSize = 15.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
+                                androidx.compose.material3.Text(beschreibung, color = p.textDim,
+                                    style = androidx.compose.ui.text.TextStyle(fontFamily = vorschau.textSchrift, fontSize = 11.sp))
+                            }
+                        }
+                    }
+                    Abstand()
                     Knopfreihe {
-                        Pille("Punktschrift", d.design.punktSchrift) { Speicher.aendern { it.copy(design = it.design.copy(punktSchrift = !it.design.punktSchrift)) } }
+                        // Punktschrift gibt es nur zusammen mit den Standardschriften.
+                        if (!p.chakra) Pille("Punktschrift", d.design.punktSchrift) { Speicher.aendern { it.copy(design = it.design.copy(punktSchrift = !it.design.punktSchrift)) } }
                         Pille("Punktraster", d.design.punktRaster) { Speicher.aendern { it.copy(design = it.design.copy(punktRaster = !it.design.punktRaster)) } }
                         Pille("Hoher Kontrast", d.design.kontrast) { Speicher.aendern { it.copy(design = it.design.copy(kontrast = !it.design.kontrast)) } }
                         Pille("Reiterleiste unten", d.design.reiterUnten) { Speicher.aendern { it.copy(design = it.design.copy(reiterUnten = !it.design.reiterUnten)) } }

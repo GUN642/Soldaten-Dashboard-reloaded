@@ -29,8 +29,8 @@ class Bildschirmfotos {
 
     private fun t(tage: Long) = LocalDate.now().plusDays(tage).alsDE()
 
-    private fun beispiel(thema: String) = AppDaten(
-        design = Design(thema = thema),
+    private fun beispiel(thema: String, schrift: String) = AppDaten(
+        design = Design(thema = thema, schrift = schrift),
         einrichtung = Einrichtung(true, t(0)),
         urlaub = Urlaub(24.0, listOf(UrlaubZugang("z", "01.01.2026", 30.0, "Jahreswechsel")),
             listOf(UrlaubZeitraum("u1", t(20), t(24), 5.0, "Sommerurlaub", "geplant"), UrlaubZeitraum("u2", t(-40), t(-36), 5.0, "Ostern")), letztesJahr = 2026),
@@ -65,9 +65,9 @@ class Bildschirmfotos {
     )
 
     @Composable
-    private fun Rahmen(thema: String, reiter: Reiter, inhalt: @Composable () -> Unit) {
-        Speicher.vorschau(beispiel(thema))
-        ReloadedTheme(Design(thema = thema)) {
+    private fun Rahmen(thema: String, reiter: Reiter, schrift: String, inhalt: @Composable () -> Unit) {
+        Speicher.vorschau(beispiel(thema, schrift))
+        ReloadedTheme(Design(thema = thema, schrift = schrift)) {
             val scope = rememberCoroutineScope()
             val st = remember { Steuerung(scope, SnackbarHostState()).also { it.reiter = reiter } }
             val registerOwner = remember {
@@ -95,8 +95,8 @@ class Bildschirmfotos {
         }
     }
 
-    private fun foto(name: String, thema: String, reiter: Reiter, inhalt: @Composable () -> Unit) {
-        paparazzi.snapshot(name = "${thema}_$name") { Rahmen(thema, reiter, inhalt) }
+    private fun foto(name: String, thema: String, reiter: Reiter, schrift: String = "standard", inhalt: @Composable () -> Unit) {
+        paparazzi.snapshot(name = "${thema}_$name") { Rahmen(thema, reiter, schrift, inhalt) }
     }
 
     @Test fun heute() { foto("heute", "nothing", Reiter.HEUTE) { HeuteSeite() }; foto("heute", "nothing-light", Reiter.HEUTE) { HeuteSeite() } }
@@ -167,5 +167,11 @@ class Bildschirmfotos {
         }
     }
     @Test fun menue() { foto("menue", "nothing", Reiter.HEUTE) { MenueEbene() } }
+    @Test fun chakra() {
+        foto("chakra_heute", "nothing", Reiter.HEUTE, "chakra") { HeuteSeite() }
+        foto("chakra_kalender", "nothing-light", Reiter.KALENDER, "chakra") { KalenderSeite() }
+        foto("chakra_menue", "nothing", Reiter.HEUTE, "chakra") { MenueEbene() }
+        foto("chakra_maske", "nothing", Reiter.KALENDER, "chakra") { TerminMaskeEbene(MaskeStart(LocalDate.now())) }
+    }
     @Test fun maske() { foto("maske", "nothing", Reiter.KALENDER) { TerminMaskeEbene(MaskeStart(LocalDate.now())) } }
 }

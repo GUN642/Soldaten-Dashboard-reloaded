@@ -266,6 +266,9 @@ fun EinrichtungEbene(rechteAnfragen: () -> Unit) {
 // ================================================================== Changelog
 
 private val CHANGELOG = listOf(
+    "1.9.2" to listOf(
+        "Neu: Schriftart „Chakra Petch“ zur Auswahl unter Menü › Design. Sie gilt für die ganze App, auch für Überschriften; die Widgets bleiben unverändert.",
+    ),
     "1.9.1" to listOf(
         "Neue Form der Bereiche: oben links und unten rechts abgeschnitten, oben rechts und unten links eckig – auch bei Einträgen, Eingabefeldern und Dialogen.",
     ),
