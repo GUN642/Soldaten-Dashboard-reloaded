@@ -266,6 +266,9 @@ fun EinrichtungEbene(rechteAnfragen: () -> Unit) {
 // ================================================================== Changelog
 
 private val CHANGELOG = listOf(
+    "1.10.1" to listOf(
+        "Monatsansicht: Legende über dem Kalender entfernt, dadurch mehr Platz für die Tage.",
+    ),
     "1.10.0" to listOf(
         "Monatsansicht aufgeräumt: größere Termine und Tageszahlen, eckige Felder, ruhiger einheitlicher Hintergrund. Heute ist umrandet, Wochenenden haben rote Zahlen.",
         "Neu: Legende mit Farben und Namen der Kalender über dem Monat (abschaltbar in den Kalender-Einstellungen).",

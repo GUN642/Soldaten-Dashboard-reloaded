@@ -221,9 +221,6 @@ fun KalenderEinstellungen() {
                     if (d.kalender.todosImKalender) Pille("Auch erledigte", d.kalender.erledigteImKalender) {
                         Speicher.aendern { it.copy(kalender = it.kalender.copy(erledigteImKalender = !it.kalender.erledigteImKalender)) }
                     }
-                    Pille("Legende", d.kalender.legende) {
-                        Speicher.aendern { it.copy(kalender = it.kalender.copy(legende = !it.kalender.legende)) }
-                    }
                     Pille("Schulferien", d.ferien.an) {
                         val an = !d.ferien.an
                         Speicher.aendern { it.copy(ferien = it.ferien.copy(an = an)) }

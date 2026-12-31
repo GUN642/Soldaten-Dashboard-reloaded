@@ -361,14 +361,4 @@ class LogikTest {
         assertTrue(de.gun.dashboard.reloaded.widget.enthaeltFarbiges("Geburtstag 🎂"))
         assertTrue(!de.gun.dashboard.reloaded.widget.enthaeltFarbiges("Übung · 08:00–16:30 (KW 53) „Test“ …"))
     }
-
-    // ---- Legende im Kalender ----
-    @Test fun legendeZeigtHaeufigsteKalenderZuerst() {
-        val tag = LocalDate.of(2026, 12, 1).atStartOfDay()
-        fun t(id: String, name: String, farbe: Int) = Termin(quelleId = id, quelleName = name, farbe = farbe, titel = "x", uid = "u", start = tag, ende = null, ganztags = true)
-        val l = de.gun.dashboard.reloaded.ui.seiten.legende(
-            listOf(t("todo", "Aufgabe", 1), t("7", "Haus · Google", 2), t("7", "Haus · Google", 2), t("9", "Dienst · intern", 3), t("9", "Dienst · intern", 3), t("9", "Dienst · intern", 3)))
-        assertEquals(listOf("Dienst · intern" to 3, "Haus" to 2, "Aufgaben" to 1), l)
-        assertEquals(8, de.gun.dashboard.reloaded.ui.seiten.legende((1..20).map { t("$it", "K$it", it) }).size)
-    }
 }

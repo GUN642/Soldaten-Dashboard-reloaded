@@ -102,7 +102,7 @@ class Bildschirmfotos {
     @Test fun heute() { foto("heute", "nothing", Reiter.HEUTE) { HeuteSeite() }; foto("heute", "nothing-light", Reiter.HEUTE) { HeuteSeite() } }
     @Test fun heuteGraphit() { foto("heute", "graphit", Reiter.HEUTE) { HeuteSeite() }; foto("heute", "aulumu", Reiter.HEUTE) { HeuteSeite() } }
     @Test fun kalender() { foto("kalender", "nothing", Reiter.KALENDER) { KalenderSeite() } }
-    /** Voller Monat mit mehreren Kalendern: prüft Balken, Kürzung, „+n“ und Legende. */
+    /** Voller Monat mit mehreren Kalendern: prüft Balken, Kürzung, „+n“ und Feiertage. */
     private fun vollerMonat(): AppDaten {
         val erster = LocalDate.now().withDayOfMonth(1)
         fun t(titel: String, von: Int, bis: Int = von, stunde: Int? = null): QuellenTermin {
@@ -125,8 +125,8 @@ class Bildschirmfotos {
         return Speicher.aktuell.let { it.copy(kalender = it.kalender.copy(eigene = emptyList(), quellen = quellen, schriftgroesse = 110)) }
     }
     @Test fun kalenderVoll() {
-        foto("kalendervoll", "nothing", Reiter.KALENDER, "chakra") { remember { legendenJahre.clear(); Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
-        foto("kalendervoll", "nothing-light", Reiter.KALENDER) { remember { legendenJahre.clear(); Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
+        foto("kalendervoll", "nothing", Reiter.KALENDER, "chakra") { remember { Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
+        foto("kalendervoll", "nothing-light", Reiter.KALENDER) { remember { Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
     }
     @Test fun kalenderTag() {
         foto("kalendertag", "nothing", Reiter.KALENDER) {

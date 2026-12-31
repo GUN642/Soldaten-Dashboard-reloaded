@@ -64,8 +64,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
@@ -184,9 +182,9 @@ fun KalenderSeite() {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Raster füllt mindestens die sichtbare Höhe unter dem Kopf (dessen Höhe hängt von der Legende ab)
+        // Raster füllt mindestens die sichtbare Höhe unter dem Kopf
         var kopfPx by remember { mutableStateOf(0) }
-        val kopfHoehe = if (kopfPx > 0) with(LocalDensity.current) { kopfPx.toDp() } else 170.dp
+        val kopfHoehe = if (kopfPx > 0) with(LocalDensity.current) { kopfPx.toDp() } else 125.dp
         val rasterMin = if (constraints.hasBoundedHeight) (maxHeight - kopfHoehe).coerceAtLeast(0.dp) else 0.dp
         Column(Modifier.fillMaxSize().then(if (st.kalenderGross) Modifier else Modifier.verticalScroll(rememberScrollState()))) {
             Column(Modifier.onSizeChanged { kopfPx = it.height }) {
@@ -202,7 +200,6 @@ fun KalenderSeite() {
                     KopfKnopf("›", "Nächster Monat") { wechseln(1) }
                     if (st.kalenderGross) KopfKnopf("✕", "Große Ansicht schließen") { st.kalenderGross = false }
                 }
-                if (d.kalender.legende && !st.kalenderGross) Legende(b, monat, cache)
                 // Wochentage
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(bottom = 4.dp)) {
                     WOCHENTAGE.forEachIndexed { i, w ->
@@ -385,57 +382,6 @@ private fun KopfKnopf(text: String, ansage: String = text, onKlick: () -> Unit) 
             .clickable(onClickLabel = ansage, onClick = onKlick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = p.text, maxLines = 1, style = TextStyle(fontFamily = Schrift.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)) }
-}
-
-/** Kalender eines Jahres, die häufigsten zuerst – damit die Legende beim Blättern gleich bleibt. */
-internal val legendenJahre = ConcurrentHashMap<Int, List<Pair<String, Int>>>()
-
-private val ANBIETER = listOf("Google", "Outlook", "iCloud", "Samsung", "Lokal", "Abonniert")
-
-/** Name und Farbe der Kalender, die in den Terminen vorkommen; höchstens acht. */
-internal fun legende(termine: List<Termin>): List<Pair<String, Int>> =
-    termine.groupBy { it.quelleId }.values.sortedByDescending { it.size }.take(8).map { gruppe ->
-        val t = gruppe.first()
-        val name = when (t.quelleId) {
-            "todo" -> "Aufgaben"
-            "eigene" -> "Eigene Termine"
-            "kontakte" -> "Geburtstage"
-            // Den Anbieter hinter dem Namen weglassen
-            else -> ANBIETER.fold(t.quelleName) { n, a -> n.removeSuffix(" · $a") }
-        }
-        name to gruppe.groupingBy { it.farbe }.eachCount().maxBy { it.value }.key
-    }
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Legende(b: de.gun.dashboard.reloaded.logik.TerminBestand, monat: LocalDate, cache: ConcurrentHashMap<LocalDate, List<Termin>>) {
-    val p = LocalPalette.current
-    val jahr = monat.year
-    // Sofort das, was der sichtbare Monat zeigt; das ganze Jahr folgt im Hintergrund
-    val anfang = remember(b, jahr) {
-        legendenJahre[jahr] ?: rasterFenster(monat).let { (von, bis) ->
-            legende(cache[von] ?: terminFenster(b, von, bis).also { cache[von] = it })
-        }
-    }
-    val eintraege by produceState(anfang, b, jahr) {
-        value = withContext(Dispatchers.Default) {
-            legende(terminFenster(b, LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31)))
-        }.also { legendenJahre[jahr] = it }
-    }
-    if (eintraege.isEmpty()) return
-    FlowRow(
-        Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        eintraege.forEach { (name, farbe) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(Color(farbe)))
-                Spacer(Modifier.width(6.dp))
-                Text(name, color = p.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp),
-                    style = TextStyle(fontFamily = Schrift.text, fontSize = 12.sp))
-            }
-        }
-    }
 }
 
 @Composable

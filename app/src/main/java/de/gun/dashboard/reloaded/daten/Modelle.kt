@@ -220,8 +220,6 @@ data class Kalender(
     val ansicht: String = "monat",
     /** Uhrzeiten anzeigen in "deutschland" (Europe/Berlin) oder "lokal" (Ortszeit des Geräts). */
     val zeitAnzeige: String = "deutschland",
-    /** Farben und Namen der Kalender über der Monatsansicht. */
-    val legende: Boolean = true,
 )
 
 // ---------------- Heute / Wetter ----------------
