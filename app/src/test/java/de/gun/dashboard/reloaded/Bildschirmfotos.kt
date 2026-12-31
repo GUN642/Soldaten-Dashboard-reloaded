@@ -125,8 +125,8 @@ class Bildschirmfotos {
         return Speicher.aktuell.let { it.copy(kalender = it.kalender.copy(eigene = emptyList(), quellen = quellen, schriftgroesse = 110)) }
     }
     @Test fun kalenderVoll() {
-        foto("kalendervoll", "nothing", Reiter.KALENDER, "chakra") { remember { Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
-        foto("kalendervoll", "nothing-light", Reiter.KALENDER) { remember { Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
+        foto("kalendervoll", "nothing", Reiter.KALENDER, "chakra") { remember { legendenJahre.clear(); Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
+        foto("kalendervoll", "nothing-light", Reiter.KALENDER) { remember { legendenJahre.clear(); Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
     }
     @Test fun kalenderTag() {
         foto("kalendertag", "nothing", Reiter.KALENDER) {

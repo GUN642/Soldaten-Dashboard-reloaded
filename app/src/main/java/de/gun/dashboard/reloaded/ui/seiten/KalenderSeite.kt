@@ -388,7 +388,7 @@ private fun KopfKnopf(text: String, ansage: String = text, onKlick: () -> Unit) 
 }
 
 /** Kalender eines Jahres, die häufigsten zuerst – damit die Legende beim Blättern gleich bleibt. */
-private val legendenJahre = ConcurrentHashMap<Int, List<Pair<String, Int>>>()
+internal val legendenJahre = ConcurrentHashMap<Int, List<Pair<String, Int>>>()
 
 private val ANBIETER = listOf("Google", "Outlook", "iCloud", "Samsung", "Lokal", "Abonniert")
 
