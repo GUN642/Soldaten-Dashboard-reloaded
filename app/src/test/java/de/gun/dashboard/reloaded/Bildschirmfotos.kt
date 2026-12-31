@@ -102,6 +102,32 @@ class Bildschirmfotos {
     @Test fun heute() { foto("heute", "nothing", Reiter.HEUTE) { HeuteSeite() }; foto("heute", "nothing-light", Reiter.HEUTE) { HeuteSeite() } }
     @Test fun heuteGraphit() { foto("heute", "graphit", Reiter.HEUTE) { HeuteSeite() }; foto("heute", "aulumu", Reiter.HEUTE) { HeuteSeite() } }
     @Test fun kalender() { foto("kalender", "nothing", Reiter.KALENDER) { KalenderSeite() } }
+    /** Voller Monat mit mehreren Kalendern: prüft Balken, Kürzung, „+n“ und Legende. */
+    private fun vollerMonat(): AppDaten {
+        val erster = LocalDate.now().withDayOfMonth(1)
+        fun t(titel: String, von: Int, bis: Int = von, stunde: Int? = null): QuellenTermin {
+            val a = erster.plusDays(von - 1L); val z = erster.plusDays(bis - 1L)
+            return QuellenTermin(uid = "$titel$von", titel = titel, allDay = stunde == null,
+                start = if (stunde == null) "${a}T00:00:00" else a.atTime(stunde, 0).toString() + ":00",
+                end = if (stunde == null) "${z.plusDays(1)}T00:00:00" else a.atTime(stunde + 1, 0).toString() + ":00")
+        }
+        fun q(name: String, farbe: String, vararg events: QuellenTermin) = KalenderQuelle(id = name, name = name, farbe = farbe, events = events.toList())
+        val quellen = listOf(
+            q("Urlaub", "#d50000", t("EU", 21, 31)),
+            q("Schulferien", "#5fb4ff", t("Weihnachtsferien", 23, 31)),
+            q("Dienst extern", "#f4dd4a", t("Lehrgang", 8, 10)),
+            q("Haus", "#8e98a6", t("Abfuhr: Papier", 1), t("Abfuhr: Rest", 4), t("Abfuhr: Bio", 10), t("Abfuhr: Bio", 23), t("Abfuhr: Rest", 24)),
+            q("Dienst intern", "#35d488", t("Übung", 1), t("Appell", 4), t("Jahresabschluss", 17)),
+            q("Familienkalender", "#5fb4ff", t("Elternabend", 1, stunde = 18), t("Training Verein", 7, stunde = 17), t("Musikschule", 7, stunde = 19),
+                t("Einkauf", 12, stunde = 7), t("Kuchen backen", 12, stunde = 8), t("Aufbau Fest", 12, stunde = 9), t("Spieltag", 12, stunde = 14),
+                t("Grillen", 12, stunde = 18), t("Kino", 12, stunde = 20), t("Zahnarzt", 15, stunde = 11), t("Training Verein", 21, stunde = 17)),
+        )
+        return Speicher.aktuell.let { it.copy(kalender = it.kalender.copy(eigene = emptyList(), quellen = quellen, schriftgroesse = 110)) }
+    }
+    @Test fun kalenderVoll() {
+        foto("kalendervoll", "nothing", Reiter.KALENDER, "chakra") { remember { Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
+        foto("kalendervoll", "nothing-light", Reiter.KALENDER) { remember { Speicher.vorschau(vollerMonat()); true }; KalenderSeite() }
+    }
     @Test fun kalenderTag() {
         foto("kalendertag", "nothing", Reiter.KALENDER) {
             val st = LocalSteuerung.current

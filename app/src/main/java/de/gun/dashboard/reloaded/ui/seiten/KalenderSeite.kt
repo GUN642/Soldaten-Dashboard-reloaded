@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Text
@@ -65,6 +64,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import de.gun.dashboard.reloaded.ui.ECKEN_FELD
 import de.gun.dashboard.reloaded.Aktualisierung
 import de.gun.dashboard.reloaded.logik.Feiertage
 import de.gun.dashboard.reloaded.logik.MONATE
@@ -74,7 +80,6 @@ import de.gun.dashboard.reloaded.logik.kalenderwoche
 import de.gun.dashboard.reloaded.logik.lang
 import de.gun.dashboard.reloaded.logik.terminFenster
 import de.gun.dashboard.reloaded.logik.wochenStart
-import de.gun.dashboard.reloaded.ui.Etikett
 import de.gun.dashboard.reloaded.ui.Karte
 import de.gun.dashboard.reloaded.ui.Leer
 import de.gun.dashboard.reloaded.ui.LocalPalette
@@ -96,6 +101,14 @@ private const val MITTE = SEITEN / 2
 private fun monatZuSeite(anker: LocalDate, seite: Int): LocalDate = anker.plusMonths((seite - MITTE).toLong())
 private fun seiteZuMonat(anker: LocalDate, monat: LocalDate): Int =
     (MITTE + ChronoUnit.MONTHS.between(anker, monat.withDayOfMonth(1))).toInt().coerceIn(0, SEITEN - 1)
+
+/** Erster und letzter Tag des Monatsrasters (volle Wochen). */
+private fun rasterFenster(monat: LocalDate): Pair<LocalDate, LocalDate> {
+    val erster = monat.withDayOfMonth(1)
+    val start = wochenStart(erster)
+    val wochen = (ChronoUnit.DAYS.between(start, erster) + erster.lengthOfMonth() + 6) / 7
+    return start to start.plusDays(wochen * 7 - 1)
+}
 
 /** Verteilt die Termine einer Woche auf Spuren (mehrtägige zuerst). */
 private fun wochenBalken(termine: List<Termin>, ws: LocalDate): List<Balken> {
@@ -171,31 +184,32 @@ fun KalenderSeite() {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Raster füllt mindestens die sichtbare Höhe unter Kopf und Wochentagen
-        val rasterMin = if (constraints.hasBoundedHeight) (maxHeight - (if (st.kalenderGross) 84 else 118).dp).coerceAtLeast(0.dp) else 0.dp
+        // Raster füllt mindestens die sichtbare Höhe unter dem Kopf (dessen Höhe hängt von der Legende ab)
+        var kopfPx by remember { mutableStateOf(0) }
+        val kopfHoehe = if (kopfPx > 0) with(LocalDensity.current) { kopfPx.toDp() } else 170.dp
+        val rasterMin = if (constraints.hasBoundedHeight) (maxHeight - kopfHoehe).coerceAtLeast(0.dp) else 0.dp
         Column(Modifier.fillMaxSize().then(if (st.kalenderGross) Modifier else Modifier.verticalScroll(rememberScrollState()))) {
-            if (!st.kalenderGross) Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                AnsichtWahl()
-            }
-            // Kopf
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Symbol("‹", p.text) { wechseln(-1) }
-                Column(Modifier.weight(1f).clickable { st.kalenderGross = !st.kalenderGross }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Punkt(MONATE[monat.monthValue - 1].uppercase() + " " + monat.year, 20.sp)
+            Column(Modifier.onSizeChanged { kopfPx = it.height }) {
+                if (!st.kalenderGross) ansichtKopf()
+                // Monat links, Blättern rechts
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).clickable { st.kalenderGross = !st.kalenderGross }) {
+                        Punkt(MONATE[monat.monthValue - 1].uppercase() + " " + monat.year, 20.sp)
+                    }
+                    KopfKnopf("‹", "Vorheriger Monat") { wechseln(-1) }
+                    KopfKnopf("Heute") { st.kalenderMonat = LocalDate.now().withDayOfMonth(1); st.kalenderTag = LocalDate.now() }
+                    KopfKnopf("›", "Nächster Monat") { wechseln(1) }
+                    if (st.kalenderGross) KopfKnopf("✕", "Große Ansicht schließen") { st.kalenderGross = false }
                 }
-                Symbol("›", p.text) { wechseln(1) }
-                Symbol("◎", p.akzent) {
-                    st.kalenderMonat = LocalDate.now().withDayOfMonth(1); st.kalenderTag = LocalDate.now()
-                }
-                Symbol("↻") { scope.launch { Aktualisierung.geraetLadenJetzt(ctx); st.kurz("Kalender neu eingelesen") } }
-                if (st.kalenderGross) Symbol("✕") { st.kalenderGross = false }
-                else Symbol("⚙") { st.kalenderEinstellungen = true }
-            }
-            // Wochentage
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-                WOCHENTAGE.forEachIndexed { i, w ->
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        Mono(w.uppercase(), if (i >= 5) p.akzent else p.textFaint, (11 * skala).sp, fett = true)
+                if (d.kalender.legende && !st.kalenderGross) Legende(b, monat, cache)
+                // Wochentage
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(bottom = 4.dp)) {
+                    WOCHENTAGE.forEachIndexed { i, w ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Text(w, color = if (i >= 5) p.rot else p.textDim,
+                                style = TextStyle(fontFamily = Schrift.text, fontSize = (13 * skala).sp, fontWeight = FontWeight.Medium))
+                        }
                     }
                 }
             }
@@ -250,28 +264,29 @@ private fun MonatsRaster(
     val st = LocalSteuerung.current
     val haptik = LocalHapticFeedback.current
     val d = b.daten
-    val erster = monat.withDayOfMonth(1)
-    val start = wochenStart(erster)
-    val wochen = ((ChronoUnit.DAYS.between(start, erster) + erster.lengthOfMonth() + 6) / 7).toInt()
-    val ende = start.plusDays(wochen * 7L - 1)
+    val (start, ende) = rasterFenster(monat)
+    val wochen = ((ChronoUnit.DAYS.between(start, ende) + 1) / 7).toInt()
     // Termine im Hintergrund berechnen und je Monat zwischenspeichern, damit das Blättern nicht ruckelt
     // Der gerade sichtbare Monat wird bei einem Cache-Fehlschlag sofort berechnet, Nachbarmonate im Hintergrund
     val termine by produceState(cache[start] ?: if (sofort) terminFenster(b, start, ende).also { cache[start] = it } else emptyList(), b, start) {
         value = cache[start] ?: withContext(Dispatchers.Default) { terminFenster(b, start, ende) }.also { cache[start] = it }
     }
     val heute = LocalDate.now()
-    val spurH = (15 * skala).dp
+    val spurH = (20 * skala).dp
+    val kopfH = (25 * skala).dp
+    // Alle Tage gleich ruhig hinterlegt; Farbe tragen nur Termine, Feiertage und der heutige Tag
+    val zellenHg = if (p.hell) p.panel else p.panelAlt
+    val terminHg = p.text.copy(alpha = if (p.hell) 0.08f else 0.14f).compositeOver(zellenHg)
 
     BoxWithConstraints(
         Modifier.fillMaxWidth().then(if (gross) Modifier.fillMaxHeight() else Modifier).padding(horizontal = 6.dp)
     ) {
-        val zeilenH: Dp = if (gross) (maxHeight / wochen).coerceAtLeast(60.dp) else maxOf((86 * skala).dp, rasterMin / wochen)
+        val zeilenH: Dp = if (gross) (maxHeight / wochen).coerceAtLeast(60.dp) else maxOf(kopfH + spurH * 4 + 4.dp, rasterMin / wochen) // mindestens vier Termine je Tag
         val zellenB = maxWidth / 7
         Column {
             for (w in 0 until wochen) {
                 val ws = start.plusDays(w * 7L)
                 val balken = remember(termine, ws) { wochenBalken(termine, ws) }
-                val kopfH = (20 * skala).dp
                 val platz = zeilenH - kopfH - 2.dp
                 val maxSpuren = maxOf(1, (platz / spurH).toInt())
 
@@ -283,20 +298,19 @@ private fun MonatsRaster(
                             val ft = Feiertage.name(tag, d.feiertagsLand.land)
                             val fer = Feiertage.ferien(tag, d.ferien)
                             val gewaehlt = tag == st.kalenderTag
+                            val istHeute = tag == heute
+                            val mehr = balken.count { it.spur >= maxSpuren && i in it.von..it.bis }
                             val hg = when {
                                 gewaehlt -> p.akzentDim
                                 // Feiertage deutlich rot hinterlegt und rot umrandet
                                 ft != null -> p.rot.copy(alpha = 0.30f)
-                                fer != null -> p.gruenDim.copy(alpha = 0.5f)
-                                i >= 5 -> p.panelAlt
-                                else -> Color.Transparent
+                                else -> zellenHg
                             }
                             Box(
-                                Modifier.weight(1f).fillMaxHeight().padding(1.dp).clip(RoundedCornerShape(6.dp)).background(hg)
+                                Modifier.weight(1f).fillMaxHeight().padding(1.dp).background(hg)
                                     .border(
-                                        if (gewaehlt || ft != null) 1.dp else 0.5.dp,
-                                        if (gewaehlt) p.akzent else if (ft != null) p.rot.copy(alpha = 0.85f) else p.randLeise,
-                                        RoundedCornerShape(6.dp)
+                                        if (istHeute) 2.dp else 1.dp,
+                                        if (istHeute || gewaehlt) p.akzent else if (ft != null) p.rot.copy(alpha = 0.85f) else p.randLeise,
                                     )
                                     .pointerInput(tag) {
                                         detectTapGestures(
@@ -308,29 +322,27 @@ private fun MonatsRaster(
                                         )
                                     }
                             ) {
-                                Row(Modifier.padding(horizontal = 3.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    val istHeute = tag == heute
-                                    Box(
-                                        Modifier.size((18 * skala).dp).clip(CircleShape).background(if (istHeute) p.akzent else Color.Transparent),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            tag.dayOfMonth.toString(),
-                                            color = when {
-                                                istHeute -> textAuf(p.akzent)
-                                                fremd -> p.textFaint.copy(alpha = 0.6f)
-                                                ft != null -> p.rot
-                                                else -> p.text
-                                            },
-                                            style = TextStyle(fontFamily = Schrift.mono, fontSize = (11 * skala).sp, fontWeight = FontWeight.Bold)
-                                        )
-                                    }
-                                    if (i == 0) {
-                                        Spacer(Modifier.weight(1f))
-                                        Text(kalenderwoche(tag).toString(), color = p.textFaint.copy(alpha = 0.7f),
-                                            style = TextStyle(fontFamily = Schrift.mono, fontSize = (8 * skala).sp))
-                                    }
+                                Row(Modifier.fillMaxWidth().height(kopfH).padding(start = 3.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        tag.dayOfMonth.toString(),
+                                        color = when {
+                                            istHeute -> textAuf(p.akzent)
+                                            fremd -> if (i >= 5 || ft != null) p.rot.copy(alpha = 0.55f) else p.textFaint.copy(alpha = 0.8f)
+                                            i >= 5 || ft != null -> p.rot
+                                            else -> p.text
+                                        },
+                                        modifier = Modifier.background(if (istHeute) p.akzent else Color.Transparent).padding(horizontal = 3.dp),
+                                        style = TextStyle(fontFamily = Schrift.text, fontSize = (14 * skala).sp, fontWeight = FontWeight.Medium, lineHeight = (18 * skala).sp)
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    // Rechts oben: Zahl der ausgeblendeten Termine, sonst montags die Kalenderwoche
+                                    if (mehr > 0) Text("+$mehr", color = p.textDim, maxLines = 1, softWrap = false,
+                                        style = TextStyle(fontFamily = Schrift.mono, fontSize = (9 * skala).sp, fontWeight = FontWeight.Bold))
+                                    else if (i == 0) Text(kalenderwoche(tag).toString(), color = p.textFaint, maxLines = 1, softWrap = false,
+                                        style = TextStyle(fontFamily = Schrift.mono, fontSize = (8 * skala).sp))
                                 }
+                                // Schulferien: schmale Linie am unteren Rand statt eingefärbter Tage
+                                if (fer != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(p.gruen.copy(alpha = 0.7f)))
                             }
                         }
                     }
@@ -344,37 +356,83 @@ private fun MonatsRaster(
                                 .offset(x = zellenB * bk.von + 2.dp, y = kopfH + spurH * bk.spur)
                                 .width(zellenB * (bk.bis - bk.von + 1) - 4.dp)
                                 .height(spurH - 2.dp)
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = if (bk.offenLinks) 0.dp else 4.dp, bottomStart = if (bk.offenLinks) 0.dp else 4.dp,
-                                        topEnd = if (bk.offenRechts) 0.dp else 4.dp, bottomEnd = if (bk.offenRechts) 0.dp else 4.dp
-                                    )
-                                )
-                                .background(if (ganz) farbe else farbe.copy(alpha = 0.18f))
+                                // Mit Uhrzeit: ruhiger Grund und Farbstreifen; ganztägig: volle Farbe
+                                .background(if (ganz) farbe else terminHg)
                                 .clickable { st.terminDetail = bk.termin }
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
                                 if (!ganz) Box(Modifier.width(3.dp).fillMaxHeight().background(farbe))
                                 Text(
                                     bk.termin.titel, color = if (ganz) textAuf(farbe) else p.text, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                                    modifier = Modifier.padding(horizontal = 3.dp),
-                                    style = TextStyle(fontFamily = Schrift.text, fontSize = (9.5f * skala).sp, fontWeight = FontWeight.Medium, lineHeight = (11 * skala).sp)
+                                    modifier = Modifier.padding(start = 4.dp),
+                                    style = TextStyle(fontFamily = Schrift.text, fontSize = (11 * skala).sp, fontWeight = FontWeight.Medium, lineHeight = (14 * skala).sp)
                                 )
                             }
                         }
                     }
-                    // "+n" für ausgeblendete
-                    for (c in 0..6) {
-                        val mehr = balken.count { it.spur >= maxSpuren && c in it.von..it.bis }
-                        if (mehr > 0) {
-                            Text(
-                                "+$mehr", color = p.textDim,
-                                modifier = Modifier.offset(x = zellenB * c + zellenB - 20.dp, y = 3.dp),
-                                style = TextStyle(fontFamily = Schrift.mono, fontSize = (9 * skala).sp, fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
                 }
+            }
+        }
+    }
+}
+
+/** Knopf im Kopf des Monats. */
+@Composable
+private fun KopfKnopf(text: String, ansage: String = text, onKlick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier.height(38.dp).widthIn(min = 40.dp).clip(ECKEN_FELD).background(p.panel).border(1.dp, p.randLeise, ECKEN_FELD)
+            .clickable(onClickLabel = ansage, onClick = onKlick).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = p.text, maxLines = 1, style = TextStyle(fontFamily = Schrift.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)) }
+}
+
+/** Kalender eines Jahres, die häufigsten zuerst – damit die Legende beim Blättern gleich bleibt. */
+private val legendenJahre = ConcurrentHashMap<Int, List<Pair<String, Int>>>()
+
+private val ANBIETER = listOf("Google", "Outlook", "iCloud", "Samsung", "Lokal", "Abonniert")
+
+/** Name und Farbe der Kalender, die in den Terminen vorkommen; höchstens acht. */
+internal fun legende(termine: List<Termin>): List<Pair<String, Int>> =
+    termine.groupBy { it.quelleId }.values.sortedByDescending { it.size }.take(8).map { gruppe ->
+        val t = gruppe.first()
+        val name = when (t.quelleId) {
+            "todo" -> "Aufgaben"
+            "eigene" -> "Eigene Termine"
+            "kontakte" -> "Geburtstage"
+            // Den Anbieter hinter dem Namen weglassen
+            else -> ANBIETER.fold(t.quelleName) { n, a -> n.removeSuffix(" · $a") }
+        }
+        name to gruppe.groupingBy { it.farbe }.eachCount().maxBy { it.value }.key
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Legende(b: de.gun.dashboard.reloaded.logik.TerminBestand, monat: LocalDate, cache: ConcurrentHashMap<LocalDate, List<Termin>>) {
+    val p = LocalPalette.current
+    val jahr = monat.year
+    // Sofort das, was der sichtbare Monat zeigt; das ganze Jahr folgt im Hintergrund
+    val anfang = remember(b, jahr) {
+        legendenJahre[jahr] ?: rasterFenster(monat).let { (von, bis) ->
+            legende(cache[von] ?: terminFenster(b, von, bis).also { cache[von] = it })
+        }
+    }
+    val eintraege by produceState(anfang, b, jahr) {
+        value = withContext(Dispatchers.Default) {
+            legende(terminFenster(b, LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31)))
+        }.also { legendenJahre[jahr] = it }
+    }
+    if (eintraege.isEmpty()) return
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        eintraege.forEach { (name, farbe) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).background(Color(farbe)))
+                Spacer(Modifier.width(6.dp))
+                Text(name, color = p.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp),
+                    style = TextStyle(fontFamily = Schrift.text, fontSize = 12.sp))
             }
         }
     }
