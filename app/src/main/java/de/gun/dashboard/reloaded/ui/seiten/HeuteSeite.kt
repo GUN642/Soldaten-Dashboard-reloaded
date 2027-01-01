@@ -144,7 +144,7 @@ fun HeuteSeite() {
                 termine.forEach { t -> TerminZeile(t, jetzt) { st.terminDetail = t } }
                 Knopfreihe {
                     Knopf("+ Termin", klein = true) { st.maske = de.gun.dashboard.reloaded.ui.MaskeStart(datum = heute) }
-                    Knopf("Kalender", klein = true) { st.reiter = Reiter.KALENDER; st.kalenderTag = heute }
+                    Knopf("Kalender", klein = true) { st.reiter = Reiter.KALENDER; st.kalenderTag = null; st.kalenderMonat = heute.withDayOfMonth(1) }
                 }
             }
         }

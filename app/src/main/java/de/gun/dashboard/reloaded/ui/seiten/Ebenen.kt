@@ -266,6 +266,10 @@ fun EinrichtungEbene(rechteAnfragen: () -> Unit) {
 // ================================================================== Changelog
 
 private val CHANGELOG = listOf(
+    "1.10.2" to listOf(
+        "Kalender öffnet immer mit dem ganzen Monat. Die Termine eines Tages erscheinen erst, wenn du den Tag antippst.",
+        "Kalenderwochen deutlich sichtbar in einer eigenen Spalte links, die laufende Woche ist farbig hervorgehoben.",
+    ),
     "1.10.1" to listOf(
         "Monatsansicht: Legende über dem Kalender entfernt, dadurch mehr Platz für die Tage.",
     ),

@@ -139,7 +139,7 @@ private fun Gesamt(aktivitaet: MainActivity, st: Steuerung) {
     LaunchedEffect(ziel) {
         when (ziel) {
             "todo" -> st.reiter = Reiter.TODO
-            "kalender" -> { st.reiter = Reiter.KALENDER; st.kalenderTag = LocalDate.now() }
+            "kalender" -> { st.reiter = Reiter.KALENDER; st.kalenderTag = null; st.kalenderMonat = LocalDate.now().withDayOfMonth(1) }
             "lehrgaenge" -> st.reiter = Reiter.LEHRGAENGE
             "urlaub" -> st.reiter = Reiter.URLAUB
             "dokumente" -> st.reiter = Reiter.DOKUMENTE

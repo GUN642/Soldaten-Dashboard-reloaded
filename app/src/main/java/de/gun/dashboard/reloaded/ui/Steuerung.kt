@@ -23,7 +23,14 @@ data class MaskeStart(val datum: LocalDate? = null, val termin: Termin? = null, 
 
 /** Globaler Zustand der Oberfläche: Reiter, Ebenen, Meldungen. */
 class Steuerung(private val scope: CoroutineScope, val snackbar: SnackbarHostState) {
-    var reiter by mutableStateOf(Reiter.HEUTE)
+    private var reiterStand by mutableStateOf(Reiter.HEUTE)
+    var reiter: Reiter
+        get() = reiterStand
+        set(neu) {
+            // Der Kalender soll beim Öffnen ganz zu sehen sein: gewählten Tag beim Wechsel verwerfen
+            if (neu != reiterStand) kalenderTag = null
+            reiterStand = neu
+        }
     var menueOffen by mutableStateOf(false)
     var sucheOffen by mutableStateOf(false)
     /** Kurzbefehl „Neue Aufgabe“: To-do-Formular direkt öffnen. */

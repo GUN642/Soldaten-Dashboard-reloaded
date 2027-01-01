@@ -94,6 +94,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 private const val SEITEN = 2400
+/** Breite der Spalte mit den Kalenderwochen bei Schriftgröße 100 %. */
+private val KW_BREITE = 24.dp
 private const val MITTE = SEITEN / 2
 
 private fun monatZuSeite(anker: LocalDate, seite: Int): LocalDate = anker.plusMonths((seite - MITTE).toLong())
@@ -196,12 +198,16 @@ fun KalenderSeite() {
                         Punkt(MONATE[monat.monthValue - 1].uppercase() + " " + monat.year, 20.sp)
                     }
                     KopfKnopf("‹", "Vorheriger Monat") { wechseln(-1) }
-                    KopfKnopf("Heute") { st.kalenderMonat = LocalDate.now().withDayOfMonth(1); st.kalenderTag = LocalDate.now() }
+                    KopfKnopf("Heute") { st.kalenderMonat = LocalDate.now().withDayOfMonth(1); st.kalenderTag = null }
                     KopfKnopf("›", "Nächster Monat") { wechseln(1) }
                     if (st.kalenderGross) KopfKnopf("✕", "Große Ansicht schließen") { st.kalenderGross = false }
                 }
                 // Wochentage
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(bottom = 4.dp)) {
+                    Box(Modifier.width(KW_BREITE * skala), contentAlignment = Alignment.Center) {
+                        Text("KW", color = p.text, maxLines = 1, softWrap = false,
+                            style = TextStyle(fontFamily = Schrift.text, fontSize = (11 * skala).sp, fontWeight = FontWeight.Bold))
+                    }
                     WOCHENTAGE.forEachIndexed { i, w ->
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             Text(w, color = if (i >= 5) p.rot else p.textDim,
@@ -279,7 +285,8 @@ private fun MonatsRaster(
         Modifier.fillMaxWidth().then(if (gross) Modifier.fillMaxHeight() else Modifier).padding(horizontal = 6.dp)
     ) {
         val zeilenH: Dp = if (gross) (maxHeight / wochen).coerceAtLeast(60.dp) else maxOf(kopfH + spurH * 4 + 4.dp, rasterMin / wochen) // mindestens vier Termine je Tag
-        val zellenB = maxWidth / 7
+        val kwB = KW_BREITE * skala
+        val zellenB = (maxWidth - kwB) / 7
         Column {
             for (w in 0 until wochen) {
                 val ws = start.plusDays(w * 7L)
@@ -289,6 +296,15 @@ private fun MonatsRaster(
 
                 Box(Modifier.fillMaxWidth().height(zeilenH)) {
                     Row(Modifier.fillMaxSize()) {
+                        // Eigene Spalte für die Kalenderwoche; die laufende Woche in der Akzentfarbe
+                        val laufend = !heute.isBefore(ws) && !heute.isAfter(ws.plusDays(6))
+                        Box(
+                            Modifier.width(kwB).fillMaxHeight().padding(1.dp).background(if (laufend) p.akzent else terminHg),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(kalenderwoche(ws).toString(), color = if (laufend) textAuf(p.akzent) else p.text, maxLines = 1, softWrap = false,
+                                style = TextStyle(fontFamily = Schrift.text, fontSize = (13 * skala).sp, fontWeight = FontWeight.Bold))
+                        }
                         for (i in 0..6) {
                             val tag = ws.plusDays(i.toLong())
                             val fremd = tag.monthValue != monat.monthValue
@@ -332,11 +348,9 @@ private fun MonatsRaster(
                                         style = TextStyle(fontFamily = Schrift.text, fontSize = (14 * skala).sp, fontWeight = FontWeight.Medium, lineHeight = (18 * skala).sp)
                                     )
                                     Spacer(Modifier.weight(1f))
-                                    // Rechts oben: Zahl der ausgeblendeten Termine, sonst montags die Kalenderwoche
+                                    // Rechts oben: Zahl der ausgeblendeten Termine
                                     if (mehr > 0) Text("+$mehr", color = p.textDim, maxLines = 1, softWrap = false,
                                         style = TextStyle(fontFamily = Schrift.mono, fontSize = (9 * skala).sp, fontWeight = FontWeight.Bold))
-                                    else if (i == 0) Text(kalenderwoche(tag).toString(), color = p.textFaint, maxLines = 1, softWrap = false,
-                                        style = TextStyle(fontFamily = Schrift.mono, fontSize = (8 * skala).sp))
                                 }
                                 // Schulferien: schmale Linie am unteren Rand statt eingefärbter Tage
                                 if (fer != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(p.gruen.copy(alpha = 0.7f)))
@@ -350,7 +364,7 @@ private fun MonatsRaster(
                         val ganz = bk.termin.ganztags || bk.bis > bk.von
                         Box(
                             Modifier
-                                .offset(x = zellenB * bk.von + 2.dp, y = kopfH + spurH * bk.spur)
+                                .offset(x = kwB + zellenB * bk.von + 2.dp, y = kopfH + spurH * bk.spur)
                                 .width(zellenB * (bk.bis - bk.von + 1) - 4.dp)
                                 .height(spurH - 2.dp)
                                 // Mit Uhrzeit: ruhiger Grund und Farbstreifen; ganztägig: volle Farbe

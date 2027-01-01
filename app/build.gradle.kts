@@ -8,8 +8,8 @@ plugins {
 
 // Versionsnummer an genau einer Stelle. Die Update-Prüfung vergleicht sie mit
 // dem neuesten Release auf GitHub.
-val appVersionName = "1.10.1"
-val appVersionCode = 38
+val appVersionName = "1.10.2"
+val appVersionCode = 39
 
 android {
     namespace = "de.gun.dashboard.reloaded"
